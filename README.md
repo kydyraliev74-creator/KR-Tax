@@ -1,16 +1,25 @@
-# React + Vite
+# KR Taxi
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Веб-приложение для поиска и публикации поездок по Кыргызстану.
 
-Currently, two official plugins are available:
+## Запуск
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```sh
+npm install
+npm run dev
+```
 
-## React Compiler
+Для проверки production-сборки используйте `npm run build`, для проверки стиля кода — `npm run lint`.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Возможности
 
-## Expanding the ESLint configuration
+- Регистрация в роли клиента, водителя или администратора.
+- Профили, объявления водителей, история запросов на поездки.
+- Админ-панель с локальной статистикой, графиками расписания и управлением объявлениями.
+- Переключение темы и размера текста; системное меню для отправки ссылки.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Ограничения demo-версии
+
+Приложение пока работает без backend: аккаунты, объявления, запросы и настройки сохраняются в `localStorage` текущего браузера и не синхронизируются между устройствами. Номер проверяется только по формату — подтверждение по SMS не настроено. Выбор роли администратора открыт только для демонстрации интерфейса и не является безопасной авторизацией. Перед публикацией сайта необходимо подключить серверную регистрацию и проверку номеров, разграничение доступа, общую базу данных и защищённое назначение администраторов.
+
+Аналитика строится на данных текущего браузера; часы и дни недели показывают время отправления из объявлений, а история клиента фиксирует запрос на бронирование, но не подтверждает факт завершённой поездки. Реквизиты для добровольной поддержки можно заполнить в админ-панели.

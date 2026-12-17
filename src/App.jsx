@@ -1064,6 +1064,7 @@ function App() {
           <div>
             <p className="eyebrow">Поездки по Кыргызстану</p>
             <h1>Найди таксиста рядом</h1>
+            <p className="hero-subtitle">Поездки между городами и сёлами Кыргызстана. Выберите маршрут и свяжитесь с водителем напрямую.</p>
           </div>
           <label className="search-box">
             <span aria-hidden="true">⌕</span>
@@ -1216,7 +1217,9 @@ function App() {
 
           {visibleAds.length === 0 && (
             <div className="empty-state">
-              <div className="empty-icon">⌁</div>
+              <div className="empty-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2M8.5 11h5" /></svg>
+              </div>
               <h3>Подходящих объявлений нет</h3>
               <p>Измените область, район или добавьте новое объявление.</p>
             </div>

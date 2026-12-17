@@ -1,0 +1,115 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    match /ads/{adId} {
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'driver';
+      allow update: if signedIn()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == request.auth.uid
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'driver';
+      allow delete: if signedIn()
+        && (resource.data.ownerUid == request.auth.uid || isAdmin());
+    }
+
+    match /users/{userId} {
+      allow get: if signedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      // userNumber — 7-значный ID. 0000001 зарезервирован за администратором,
+      // обычные пользователи получают следующий номер из counters/users.
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.role in ['client', 'driver']
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.userNumber is int
+        && request.resource.data.userNumber >= 2
+        && request.resource.data.userNumber <= 9999999
+        && getAfter(/databases/$(database)/documents/counters/users).data.last == request.resource.data.userNumber;
+      allow update: if signedIn()
+        && ((request.auth.uid == userId
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'photo']))
+          // старому аккаунту без ID один раз выдаётся следующий номер из counters/users
+          || (request.auth.uid == userId
+          && !('userNumber' in resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['userNumber'])
+          && request.resource.data.userNumber is int
+          && request.resource.data.userNumber >= 2
+          && request.resource.data.userNumber <= 9999999
+          && getAfter(/databases/$(database)/documents/counters/users).data.last == request.resource.data.userNumber)
+          || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    // true, если у текущего пользователя ещё нет профиля или в профиле нет ID
+    function withoutUserNumber() {
+      return !exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        || !('userNumber' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data);
+    }
+
+    match /counters/users {
+      allow get: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['last'])
+        && request.resource.data.last == 2
+        && withoutUserNumber()
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.userNumber == 2;
+      allow update: if isAdmin() || (signedIn()
+        && request.resource.data.keys().hasOnly(['last'])
+        && request.resource.data.last == resource.data.last + 1
+        && withoutUserNumber()
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.userNumber == request.resource.data.last);
+      allow delete: if false;
+    }
+
+    match /trips/{tripId} {
+      allow create: if signedIn()
+        && request.resource.data.clientUid == request.auth.uid
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'client';
+      allow get, list: if isAdmin() || (signedIn() && resource.data.clientUid == request.auth.uid);
+      allow update, delete: if isAdmin();
+    }
+
+    match /settings/{settingId} {
+      allow read: if settingId == 'public';
+      allow write: if isAdmin();
+    }
+
+    match /news/{newsId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /reviews/{tripId} {
+      allow get, list: if isAdmin()
+        || (signedIn() && resource.data.clientUid == request.auth.uid);
+      allow create: if signedIn()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'client'
+        && request.resource.data.keys().hasOnly(['tripId', 'clientUid', 'rating', 'comment', 'createdAt'])
+        && request.resource.data.keys().hasAll(['tripId', 'clientUid', 'rating', 'comment', 'createdAt'])
+        && request.resource.data.tripId == tripId
+        && request.resource.data.clientUid == request.auth.uid
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5
+        && request.resource.data.comment is string
+        && request.resource.data.comment.size() <= 600
+        && request.resource.data.createdAt is string
+        && exists(/databases/$(database)/documents/trips/$(tripId))
+        && get(/databases/$(database)/documents/trips/$(tripId)).data.clientUid == request.auth.uid;
+      allow update, delete: if false;
+    }
+  }
+}

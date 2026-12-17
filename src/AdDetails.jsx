@@ -7,6 +7,8 @@ function AdDetails({ ad, photos, theme, onBack, onTripRequest }) {
   const [passengerName, setPassengerName] = useState('')
   const [passengerSeats, setPassengerSeats] = useState(1)
   const [paymentOption, setPaymentOption] = useState('half')
+  const [bookingError, setBookingError] = useState('')
+  const [bookingBusy, setBookingBusy] = useState(false)
   const phoneDigits = ad.phone.replace(/\D/g, '')
   const telegram = ad.telegram ? ad.telegram.replace(/^@/, '') : `+${phoneDigits}`
   const seatLimit = Math.max(1, Number(ad.seats) || 1)
@@ -31,6 +33,18 @@ function AdDetails({ ad, photos, theme, onBack, onTripRequest }) {
   const telegramBookingUrl = ad.telegram
     ? `https://t.me/${telegram}?text=${encodeURIComponent(bookingMessage)}`
     : ''
+
+  async function startBooking() {
+    setBookingBusy(true)
+    setBookingError('')
+    try {
+      if (await onTripRequest(ad)) setBookingOpen(true)
+    } catch (error) {
+      setBookingError(error instanceof Error ? error.message : 'Не удалось сохранить запрос в Firebase.')
+    } finally {
+      setBookingBusy(false)
+    }
+  }
 
   return (
     <div className="app-shell detail-app-shell" data-theme={theme}>
@@ -114,12 +128,11 @@ function AdDetails({ ad, photos, theme, onBack, onTripRequest }) {
           <section className="detail-panel detail-contact-panel">
             <h2>Связаться с водителем</h2>
             {!ad.owner && (
-              <button type="button" className="booking-start-button" onClick={() => {
-                if (onTripRequest(ad)) setBookingOpen(true)
-              }}>
-                Забронировать место
+              <button type="button" className="booking-start-button" onClick={startBooking} disabled={bookingBusy}>
+                {bookingBusy ? 'Отправляем запрос…' : 'Забронировать место'}
               </button>
             )}
+            {bookingError && <p className="form-error" role="alert">{bookingError}</p>}
             {(ad.driverName || ad.driverPhoto) && (
               <div className="detail-driver-profile">
                 {ad.driverPhoto && <img src={ad.driverPhoto} alt="" />}

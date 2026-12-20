@@ -1,15 +1,39 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { GoogleAuthProvider, RecaptchaVerifier, onAuthStateChanged, signInWithPhoneNumber, signInWithPopup, signOut as firebaseSignOut } from 'firebase/auth'
+import { EmailAuthProvider, GoogleAuthProvider, RecaptchaVerifier, createUserWithEmailAndPassword, linkWithCredential, onAuthStateChanged, signInWithEmailAndPassword, signInWithPhoneNumber, signInWithPopup, signOut as firebaseSignOut, updatePassword } from 'firebase/auth'
 import { addDoc, collection, deleteDoc, doc, getDoc, onSnapshot, orderBy, query, runTransaction, setDoc, updateDoc, where } from 'firebase/firestore'
-import { getDownloadURL, ref, uploadString } from 'firebase/storage'
-import AdDetails from './AdDetails.jsx'
 import Header from './widgets/Header/Header.jsx'
 import Footer from './widgets/Footer/Footer.jsx'
-import { NewsFeed, NewsManagement } from './widgets/News/News.jsx'
-import ReviewsPage from './widgets/Reviews/Reviews.jsx'
-import { auth, db, storage } from './firebase.jsx'
+import { NewsFeed } from './widgets/News/News.jsx'
+import { ADMIN_PATH, ensureAdminProfile, getAccountPhone, isAdminAccount } from './admin/adminAccess.js'
+import { describeBan, getActiveBan } from './admin/bans.js'
+import { compressCarPhoto, compressProfilePhoto, formatPhone, formatUserId, getAdPhotos, getErrorMessage, getLoginErrorMessage, isPhoneEmail, phoneToEmail } from './utils.js'
+import { getNavTabs } from './navigation.js'
+import profileIdStyles from './widgets/Profile/ProfileId.module.scss'
+import PasswordField from './widgets/Auth/PasswordField.jsx'
+import PhoneInput from './widgets/Auth/PhoneInput.jsx'
+import authStyles from './widgets/Auth/Auth.module.scss'
+import { useSwipeNavigation } from './hooks/useSwipeNavigation.js'
+import swipeStyles from './widgets/SwipeTabs/SwipeTabs.module.scss'
+import { auth, db } from './firebase.jsx'
 import './App.css'
+
+// Вход и регистрация по SMS требуют платного тарифа Firebase (Blaze).
+// false — регистрация «номер + пароль» без SMS (бесплатно). true — с подтверждением номера по SMS.
+const SMS_AUTH_ENABLED = false
+
+const AdDetails = lazy(() => import('./AdDetails.jsx'))
+const AdminPanel = lazy(() => import('./admin/AdminPanel.jsx'))
+const AdminGate = lazy(() => import('./admin/AdminGate.jsx'))
+
+function isAdminPath(pathname) {
+  return pathname.replace(/\/+$/, '') === ADMIN_PATH
+}
+
+// Через сколько минут бездействия админ-панель закрывается и снова спрашивает пароль.
+const ADMIN_IDLE_MINUTES = 15
+const ReviewsPage = lazy(() => import('./widgets/Reviews/Reviews.jsx'))
+const AiChat = lazy(() => import('./widgets/AiChat/AiChat.jsx'))
 
 const locations = {
   'Баткенская область': {
@@ -22,54 +46,58 @@ const locations = {
     'Ала-Букинский район': ['Ала-Бука', 'Таш-Кумыр'],
     'Токтогульский район': ['Токтогуль', 'Кетмен-Тобо'],
     'Сузакский район': ['Сузак', 'Кок-Арт'],
+    'Аксыйский район': ['Кербен', 'Кара-Жыгач'],
+    'Ноокенский район': ['Массы', 'Кочкор-Ата'],
+    'Чаткальский район': ['Каныш-Кыя', 'Терек-Сай'],
+    'Тогуз-Тороуский район': ['Казарман'],
   },
   'Иссык-Кульская область': {
     'Иссык-Кульский район': ['Чолпон-Ата', 'Бостери', 'Тамчы'],
     'Тюпский район': ['Тюп', 'Каракол'],
     'Тонский район': ['Боконбаево', 'Каджи-Сай'],
     'Жети-Огузский район': ['Кызыл-Суу', 'Барскоон'],
+    'Ак-Суйский район': ['Теплоключенка', 'Ак-Суу'],
   },
   'Нарынская область': {
     'Нарынский район': ['Нарын', 'Джаны-Талап'],
     'Ак-Талинский район': ['Баетово', 'Жаны-Талаа'],
     'Ат-Башынский район': ['Ат-Башы', 'Кош-Дебе'],
     'Жумгалский район': ['Чаек', 'Кочкорка'],
+    'Кочкорский район': ['Кочкор', 'Кара-Суу'],
   },
   'Ошская область': {
     'Кара-Суйский район': ['Кара-Суу', 'Нурлат'],
     'Ноокатский район': ['Ноокат', 'Жаны-Ноокат'],
     'Кара-Кулжинский район': ['Кара-Кульжа', 'Янгы-Арык'],
     'Алайский район': ['Гульча', 'Курумдык'],
+    'Араванский район': ['Араван', 'Нуркент'],
+    'Узгенский район': ['Узген', 'Мырза-Аке'],
+    'Чон-Алайский район': ['Дароот-Коргон', 'Кашка-Суу'],
   },
   'Таласская область': {
     'Таласский район': ['Талас', 'Манас'],
     'Бакай-Атинский район': ['Бакай-Ата', 'Оогон-Талас'],
     'Айтматовский район': ['Кызыл-Адыр', 'Шекер'],
+    'Манасский район': ['Покровка', 'Кызыл-Октябрь'],
   },
   'Чуйская область': {
     'Сокулукский район': ['Сокулук', 'Шопоков', 'Кант'],
     'Аламудунский район': ['Лебединовка', 'Ленинское'],
     'Ысык-Атинский район': ['Камышановка', 'Токмок'],
     'Жайылский район': ['Кара-Балта', 'Каинды'],
+    'Московский район': ['Беловодское', 'Петровка'],
+    'Панфиловский район': ['Панфиловское', 'Каинды'],
+    'Чуйский район': ['Чуй', 'Ак-Бешим'],
+    'Кеминский район': ['Кемин', 'Орловка'],
+    'город Токмок': ['Токмок'],
   },
 }
 
 const OTHER_LOCATION = '__other__'
-const MAX_CAR_PHOTO_FILE_SIZE = 10 * 1024 * 1024
-const MAX_STORED_PHOTO_LENGTH = 550_000
 const MAX_CAR_PHOTOS = 5
-
-function getAdPhotos(ad) {
-  if (Array.isArray(ad.photos)) return ad.photos.filter((photo) => typeof photo === 'string')
-  return ad.photo ? [ad.photo] : []
-}
 
 const ADMIN_USER_NUMBER = 1
 const MAX_USER_NUMBER = 9999999
-
-function formatUserId(userNumber) {
-  return Number.isInteger(userNumber) ? String(userNumber).padStart(7, '0') : '—'
-}
 
 // Берёт следующий свободный 7-значный ID из counters/users и записывает его пользователю.
 // Если user передан, номер добавляется к существующему профилю (аккаунты, созданные до появления ID).
@@ -102,66 +130,19 @@ async function ensureUserNumber(uid, profile) {
   }
 }
 
-function formatPhone(phone) {
-  const digits = phone.replace(/\D/g, '')
-  return digits.startsWith('996') ? `+${digits}` : `+996${digits}`
-}
-
-function getErrorMessage(error) {
-  if (error?.code === 'auth/invalid-phone-number') return 'Проверьте номер телефона.'
-  if (error?.code === 'auth/too-many-requests') return 'Слишком много попыток. Попробуйте позже.'
-  if (error?.code === 'auth/invalid-verification-code') return 'Неверный код подтверждения.'
-  if (error?.code === 'auth/code-expired') return 'Срок действия кода истёк. Запросите новый код.'
-  if (error?.code === 'auth/popup-closed-by-user' || error?.code === 'auth/cancelled-popup-request') return 'Окно входа через Google было закрыто.'
-  if (error?.code === 'auth/popup-blocked') return 'Браузер заблокировал окно Google. Разрешите всплывающие окна и попробуйте снова.'
-  if (error?.code === 'auth/operation-not-allowed') return 'Этот способ входа не включён в Firebase Console (Authentication → Sign-in method).'
-  if (error?.code === 'auth/account-exists-with-different-credential') return 'Аккаунт с этим email уже существует с другим способом входа.'
-  if (error?.code === 'permission-denied' || error?.code === 'storage/unauthorized') {
-    return 'Firebase отклонил операцию. Проверьте правила Firestore и Storage из файлов проекта.'
+// Привязывает пароль к аккаунту, вошедшему по SMS (или меняет уже привязанный).
+async function setPhonePassword(user, phone, password) {
+  if (user.providerData.some((provider) => provider.providerId === 'password')) {
+    await updatePassword(user, password)
+    return
   }
-  return error instanceof Error ? error.message : 'Не удалось выполнить операцию.'
-}
-
-async function uploadPhoto(photo, path) {
-  if (!photo.startsWith('data:')) return photo
-  const photoRef = ref(storage, path)
-  await uploadString(photoRef, photo, 'data_url')
-  return getDownloadURL(photoRef)
-}
-
-async function compressCarPhoto(file) {
-  const allowedTypes = ['image/jpeg', 'image/png', 'image/webp']
-  if (!allowedTypes.includes(file.type)) {
-    throw new Error('Выберите фото в формате JPG, PNG или WebP.')
-  }
-  if (file.size > MAX_CAR_PHOTO_FILE_SIZE) {
-    throw new Error('Размер фотографии не должен превышать 10 МБ.')
-  }
-  if (typeof createImageBitmap !== 'function') {
-    throw new Error('Этот браузер не поддерживает обработку фотографий.')
-  }
-
-  const bitmap = await createImageBitmap(file)
   try {
-    const canvas = document.createElement('canvas')
-    const context = canvas.getContext('2d')
-    if (!context) throw new Error('Браузер не смог обработать фотографию.')
-
-    for (const maxDimension of [1280, 960, 720, 540]) {
-      const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height))
-      canvas.width = Math.round(bitmap.width * scale)
-      canvas.height = Math.round(bitmap.height * scale)
-      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-
-      for (const quality of [0.78, 0.62, 0.48]) {
-        const compressedPhoto = canvas.toDataURL('image/jpeg', quality)
-        if (compressedPhoto.length <= MAX_STORED_PHOTO_LENGTH) return compressedPhoto
-      }
+    await linkWithCredential(user, EmailAuthProvider.credential(phoneToEmail(phone), password))
+  } catch (error) {
+    if (error?.code === 'auth/email-already-in-use' || error?.code === 'auth/credential-already-in-use') {
+      throw new Error('Этот номер уже зарегистрирован. Войдите по номеру и паролю.', { cause: error })
     }
-
-    throw new Error('Фото слишком большое. Выберите более компактный файл.')
-  } finally {
-    bitmap.close()
+    throw error
   }
 }
 
@@ -175,7 +156,7 @@ function ProfilePage({ user, onSave, onSignOut }) {
     const file = event.currentTarget.files?.[0]
     if (!file) return
     try {
-      setPhoto(await compressCarPhoto(file))
+      setPhoto(await compressProfilePhoto(file))
       setError('')
     } catch (photoError) {
       setError(photoError instanceof Error ? photoError.message : 'Не удалось обработать фотографию.')
@@ -208,7 +189,10 @@ function ProfilePage({ user, onSave, onSignOut }) {
         <div className="profile-avatar">
           {photo ? <img src={photo} alt={`Фото ${name}`} /> : <span>{name.slice(0, 1).toUpperCase()}</span>}
         </div>
-        <label>ID пользователя<input value={formatUserId(user.userNumber)} readOnly /></label>
+        <div className={profileIdStyles.idCard}>
+          <span className={profileIdStyles.label}>ID пользователя<small>Выдаётся автоматически и не меняется</small></span>
+          <strong className={profileIdStyles.value}>{formatUserId(user.userNumber)}</strong>
+        </div>
         <label>Фамилия и имя<input value={name} onChange={(event) => setName(event.target.value)} required /></label>
         <label>Телефон<input value={user.phone || ''} readOnly /></label>
         {user.email && <label>Gmail<input value={user.email} readOnly /></label>}
@@ -226,6 +210,7 @@ function ProfilePage({ user, onSave, onSignOut }) {
 function App() {
   const [ads, setAds] = useState([])
   const [activeTab, setActiveTab] = useState('Сегодня')
+  const [slideDirection, setSlideDirection] = useState(0)
   const [myAdsFilter, setMyAdsFilter] = useState('all')
   const [selectedOblast, setSelectedOblast] = useState('')
   const [selectedDistrict, setSelectedDistrict] = useState('')
@@ -243,7 +228,6 @@ function App() {
   const [formError, setFormError] = useState('')
   const [currentUser, setCurrentUser] = useState(null)
   const [firebaseUser, setFirebaseUser] = useState(null)
-  const [users, setUsers] = useState([])
   const [trips, setTrips] = useState([])
   const [reviews, setReviews] = useState([])
   const [newsItems, setNewsItems] = useState([])
@@ -254,7 +238,7 @@ function App() {
   const [authOpen, setAuthOpen] = useState(false)
   const [authError, setAuthError] = useState('')
   const [profilePhoto, setProfilePhoto] = useState('')
-  const [authStep, setAuthStep] = useState('choice')
+  const [authStep, setAuthStep] = useState('login')
   const [authMode, setAuthMode] = useState('login')
   const [authNotice, setAuthNotice] = useState('')
   const [confirmationResult, setConfirmationResult] = useState(null)
@@ -263,18 +247,31 @@ function App() {
   const [authBusy, setAuthBusy] = useState(false)
   const recaptchaVerifier = useRef(null)
   const [supportDetails, setSupportDetails] = useState('')
-  const [supportSaveError, setSupportSaveError] = useState('')
-  const [supportSaving, setSupportSaving] = useState(false)
   const photoTaskId = useRef(0)
   const [theme, setTheme] = useState(() => localStorage.getItem('krtax-theme') || 'light')
-  const role = currentUser?.role || 'guest'
-  const isAdmin = role === 'admin'
-  const isDriver = role === 'driver'
+  // Адрес страницы: /admin открывает экран пароля и админ-панель.
+  const [pathname, setPathname] = useState(() => window.location.pathname)
+  // uid администратора, который ввёл пароль на /admin. Хранится только в памяти:
+  // после перезагрузки страницы или выхода пароль спросят снова.
+  const [adminUnlockedUid, setAdminUnlockedUid] = useState(null)
+  const [adminLockNotice, setAdminLockNotice] = useState('')
+  // Профиль пользователя, открытого админом через «Открыть как пользователь» (или null).
+  const [viewAsUser, setViewAsUser] = useState(null)
+  const [banNotice, setBanNotice] = useState('')
+  // Ошибка загрузки/создания своего профиля (например, правила Firestore не опубликованы).
+  const [profileError, setProfileError] = useState('')
   const firebaseUid = firebaseUser?.uid
+  // Настоящий админ определяется по своему аккаунту, а не по открытому профилю.
+  const isAdmin = currentUser?.role === 'admin'
+  // От чьего имени показывается сайт: обычно — свой профиль, в режиме просмотра — выбранного пользователя.
+  const actingUser = viewAsUser || currentUser
+  const actingUid = viewAsUser ? viewAsUser.id : firebaseUid
+  const role = actingUser?.role || 'guest'
+  const isDriver = role === 'driver'
   const currentDate = new Date()
   const today = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}-${String(currentDate.getDate()).padStart(2, '0')}`
   const myAdsStats = useMemo(() => {
-    const ownedAds = ads.filter((ad) => ad.ownerUid === firebaseUid)
+    const ownedAds = ads.filter((ad) => ad.ownerUid === actingUid)
     const upcomingAds = ownedAds.filter((ad) => ad.date >= today)
     return {
       total: ownedAds.length,
@@ -282,7 +279,7 @@ function App() {
       completed: ownedAds.length - upcomingAds.length,
       availableSeats: upcomingAds.reduce((total, ad) => total + (Number(ad.seats) || 0), 0),
     }
-  }, [ads, firebaseUid, today])
+  }, [ads, actingUid, today])
 
   useEffect(() => {
     let requestId = 0
@@ -291,22 +288,29 @@ function App() {
       setFirebaseUser(user)
       if (!user) {
         setCurrentUser(null)
-        setUsers([])
         setTrips([])
         setReviews([])
+        setViewAsUser(null)
+        setAdminUnlockedUid(null)
         setAuthReady(true)
         return
       }
 
+      setProfileError('')
       try {
         const profile = await getDoc(doc(db, 'users', user.uid))
         if (currentRequestId !== requestId) return
-        if (profile.exists()) {
+        if (isAdminAccount(user) && profile.data()?.role !== 'admin') {
+          // Аккаунт из списка администраторов: создаём/повышаем профиль (панель — по адресу /admin).
+          const adminProfile = await ensureAdminProfile(user, takeNextUserNumber)
+          if (currentRequestId !== requestId) return
+          setCurrentUser(await ensureUserNumber(user.uid, adminProfile))
+          setAuthOpen(false)
+        } else if (profile.exists()) {
           setCurrentUser(await ensureUserNumber(user.uid, { ...profile.data(), id: user.uid }))
           setAuthOpen(false)
         } else {
           setCurrentUser(null)
-          setUsers([])
           setTrips([])
           setAuthOpen(true)
           setAuthStep('profile')
@@ -315,6 +319,7 @@ function App() {
       } catch (error) {
         if (currentRequestId === requestId) {
           setDataError(getErrorMessage(error))
+          setProfileError(getErrorMessage(error))
           setCurrentUser(null)
         }
       } finally {
@@ -323,6 +328,52 @@ function App() {
     })
     return unsubscribe
   }, [])
+
+  // Кнопки «назад/вперёд» браузера между сайтом и /admin.
+  // Ушли со страницы /admin — панель закрывается, при возврате пароль спросят снова.
+  useEffect(() => {
+    const onPopState = () => {
+      setPathname(window.location.pathname)
+      // Вернулись в админку — режим «Открыть как пользователь» заканчивается.
+      if (isAdminPath(window.location.pathname)) setViewAsUser(null)
+      else setAdminUnlockedUid(null)
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [])
+
+  // Автоблокировка админ-панели при бездействии (компьютер оставили открытым).
+  useEffect(() => {
+    if (!adminUnlockedUid) return undefined
+    let timer
+    const restart = () => {
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        setAdminUnlockedUid(null)
+        setViewAsUser(null)
+        setAdminLockNotice(`Панель закрыта: не было действий ${ADMIN_IDLE_MINUTES} минут. Введите пароль снова.`)
+      }, ADMIN_IDLE_MINUTES * 60 * 1000)
+    }
+    const events = ['pointerdown', 'keydown', 'wheel', 'touchstart']
+    events.forEach((name) => window.addEventListener(name, restart, { passive: true }))
+    restart()
+    return () => {
+      clearTimeout(timer)
+      events.forEach((name) => window.removeEventListener(name, restart))
+    }
+  }, [adminUnlockedUid])
+
+  // Если администратор заблокировал аккаунт — сразу выходим и показываем причину и срок.
+  useEffect(() => {
+    if (!firebaseUid) return undefined
+    return onSnapshot(doc(db, 'users', firebaseUid), (snapshot) => {
+      const ban = getActiveBan(snapshot.data())
+      if (!ban) return
+      setBanNotice(describeBan(ban))
+      setActiveTab('Сегодня')
+      firebaseSignOut(auth).catch(() => {})
+    }, () => {})
+  }, [firebaseUid])
 
   useEffect(() => {
     const unsubscribeAds = onSnapshot(
@@ -352,35 +403,27 @@ function App() {
   }, [])
 
   useEffect(() => {
-    if (!firebaseUser || !currentUser) return undefined
-    const unsubscribeUsers = isAdmin
-      ? onSnapshot(collection(db, 'users'), (snapshot) => {
-        setUsers(snapshot.docs.map((item) => ({ ...item.data(), id: item.id })))
-      }, (error) => setDataError(getErrorMessage(error)))
-      : () => {}
-    const tripsQuery = isAdmin
-      ? collection(db, 'trips')
-      : query(collection(db, 'trips'), where('clientUid', '==', firebaseUser.uid))
+    if (!actingUid || !actingUser) return undefined
+    const tripsQuery = query(collection(db, 'trips'), where('clientUid', '==', actingUid))
     const unsubscribeTrips = onSnapshot(tripsQuery, (snapshot) => {
       setTrips(snapshot.docs.map((item) => ({ ...item.data(), id: item.id })))
     }, (error) => setDataError(getErrorMessage(error)))
-    const reviewsQuery = query(collection(db, 'reviews'), where('clientUid', '==', firebaseUser.uid))
+    const reviewsQuery = query(collection(db, 'reviews'), where('clientUid', '==', actingUid))
     const unsubscribeReviews = onSnapshot(reviewsQuery, (snapshot) => {
       setReviews(snapshot.docs.map((item) => ({ ...item.data(), id: item.id })))
     }, (error) => setDataError(getErrorMessage(error)))
     return () => {
-      unsubscribeUsers()
       unsubscribeTrips()
       unsubscribeReviews()
     }
-  }, [currentUser, firebaseUser, isAdmin])
+  }, [actingUid, actingUser])
 
   const visibleAds = useMemo(() => {
     let result = [...ads]
     if (activeTab === 'Сегодня') result = result.filter((ad) => ad.date === today)
     if (activeTab === 'По дате') result.sort((a, b) => a.date.localeCompare(b.date))
     if (activeTab === 'Мои Обьявления') {
-      result = result.filter((ad) => ad.ownerUid === firebaseUid)
+      result = result.filter((ad) => ad.ownerUid === actingUid)
       if (myAdsFilter === 'upcoming') result = result.filter((ad) => ad.date >= today)
       if (myAdsFilter === 'completed') result = result.filter((ad) => ad.date < today)
     }
@@ -396,7 +439,7 @@ function App() {
       )
     }
     return result
-  }, [activeTab, ads, firebaseUid, myAdsFilter, search, selectedDistrict, selectedOblast, selectedSettlement, today])
+  }, [activeTab, ads, actingUid, myAdsFilter, search, selectedDistrict, selectedOblast, selectedSettlement, today])
 
   function openAccount() {
     setAuthError('')
@@ -405,7 +448,8 @@ function App() {
     setPendingProfile(null)
     setPendingFirebaseUser(null)
     setAuthNotice('')
-    setAuthStep(firebaseUser ? 'profile' : 'choice')
+    setAuthStep(firebaseUser ? 'profile' : 'login')
+    setAuthMode('login')
     setAuthOpen(true)
   }
 
@@ -423,7 +467,7 @@ function App() {
     const file = event.currentTarget.files?.[0]
     if (!file) return
     try {
-      setProfilePhoto(await compressCarPhoto(file))
+      setProfilePhoto(await compressProfilePhoto(file))
       setAuthError('')
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : 'Не удалось обработать фотографию.')
@@ -431,17 +475,16 @@ function App() {
   }
 
   async function createUserProfile(user, profile) {
-    const photo = profile.photo
-      ? await uploadPhoto(profile.photo, `profilePhotos/${user.uid}/${Date.now()}.jpg`)
-      : ''
+    const accountPhone = getAccountPhone(user)
     const account = {
       uid: user.uid,
       name: profile.name,
-      phone: user.phoneNumber || profile.phone || '',
-      email: user.email || '',
-      authProvider: user.phoneNumber ? 'phone' : 'google',
+      phone: accountPhone || profile.phone || '',
+      email: isPhoneEmail(user.email) ? '' : user.email || '',
+      authProvider: accountPhone ? 'phone' : 'google',
       role: profile.role,
-      photo,
+      // Сжатое фото хранится прямо в профиле (Firebase Storage на бесплатном тарифе недоступен).
+      photo: profile.photo || '',
       registeredAt: new Date().toISOString(),
     }
     const userRef = doc(db, 'users', user.uid)
@@ -463,10 +506,34 @@ function App() {
       setAuthError('Введите действующий номер Кыргызстана в формате +996 XXX XXX XXX.')
       return
     }
+    let password = ''
+    if (authStep === 'register') {
+      password = String(form.get('password') || '')
+      if (password.length < 6) {
+        setAuthError('Пароль должен быть не короче 6 символов.')
+        return
+      }
+      if (password !== String(form.get('passwordRepeat') || '')) {
+        setAuthError('Пароли не совпадают.')
+        return
+      }
+    }
     setAuthError('')
     setAuthBusy(true)
+    if (!SMS_AUTH_ENABLED) {
+      // Бесплатная регистрация без SMS: аккаунт «номер + пароль» на служебном email номера.
+      try {
+        const { user } = await createUserWithEmailAndPassword(auth, phoneToEmail(phone), password)
+        await finishSignIn(user)
+      } catch (error) {
+        setAuthError(getErrorMessage(error))
+      } finally {
+        setAuthBusy(false)
+      }
+      return
+    }
     try {
-      setPendingProfile({ phone })
+      setPendingProfile({ phone, password })
       if (!recaptchaVerifier.current) {
         recaptchaVerifier.current = new RecaptchaVerifier(auth, 'recaptcha-container', { size: 'invisible' })
       }
@@ -496,6 +563,7 @@ function App() {
       setConfirmationResult(null)
       recaptchaVerifier.current?.clear()
       recaptchaVerifier.current = null
+      if (pendingProfile.password) await setPhonePassword(result.user, pendingProfile.phone, pendingProfile.password)
       await finishSignIn(result.user)
     } catch (error) {
       setAuthError(getErrorMessage(error))
@@ -505,11 +573,22 @@ function App() {
   }
 
   async function finishSignIn(user) {
+    if (isAdminAccount(user)) {
+      // Вход/регистрация администратора: без анкеты. Панель открывается по адресу /admin.
+      const adminProfile = await ensureAdminProfile(user, takeNextUserNumber)
+      setCurrentUser(await ensureUserNumber(user.uid, adminProfile))
+      setPendingFirebaseUser(null)
+      setPendingProfile(null)
+      setAuthNotice('')
+      setAuthOpen(false)
+      return
+    }
     setPendingFirebaseUser(user)
     setAuthStep('profile')
     const existingProfile = await getDoc(doc(db, 'users', user.uid))
     if (existingProfile.exists()) {
-      setCurrentUser(await ensureUserNumber(user.uid, { ...existingProfile.data(), id: user.uid }))
+      const profile = { ...existingProfile.data(), id: user.uid }
+      setCurrentUser(await ensureUserNumber(user.uid, profile))
       setPendingFirebaseUser(null)
       setPendingProfile(null)
       setAuthOpen(false)
@@ -538,11 +617,32 @@ function App() {
     }
   }
 
-  function chooseAuthMode(mode) {
-    setAuthMode(mode)
+  function goToAuthStep(step) {
+    setAuthMode(step === 'register' ? 'register' : 'login')
     setAuthError('')
     setAuthNotice('')
-    setAuthStep('method')
+    setAuthStep(step)
+  }
+
+  async function handlePasswordLogin(event) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const phone = formatPhone(String(form.get('phone') || '').trim())
+    const password = String(form.get('password') || '')
+    if (!/^\+996\d{9}$/.test(phone)) {
+      setAuthError('Введите номер Кыргызстана в формате +996 XXX XXX XXX.')
+      return
+    }
+    setAuthError('')
+    setAuthBusy(true)
+    try {
+      const result = await signInWithEmailAndPassword(auth, phoneToEmail(phone), password)
+      await finishSignIn(result.user)
+    } catch (error) {
+      setAuthError(getLoginErrorMessage(error))
+    } finally {
+      setAuthBusy(false)
+    }
   }
 
   async function handleCreateProfile(event) {
@@ -553,11 +653,11 @@ function App() {
     const user = pendingFirebaseUser || firebaseUser
     if (!user) {
       setAuthError('Сначала войдите через Google или подтвердите номер телефона.')
-      setAuthStep('method')
+      setAuthStep('login')
       return
     }
     let contactPhone = ''
-    if (!user.phoneNumber) {
+    if (!getAccountPhone(user)) {
       contactPhone = formatPhone(String(form.get('contactPhone') || '').trim())
       if (!/^\+996\d{9}$/.test(contactPhone)) {
         setAuthError('Укажите номер телефона для связи в формате +996 XXX XXX XXX.')
@@ -584,10 +684,10 @@ function App() {
   }
 
   async function updateProfile(name, photo) {
-    const storedPhoto = photo ? await uploadPhoto(photo, `profilePhotos/${firebaseUser.uid}/${Date.now()}.jpg`) : ''
-    const updatedUser = { ...currentUser, name: name.trim(), photo: storedPhoto }
-    await updateDoc(doc(db, 'users', firebaseUser.uid), { name: updatedUser.name, photo: storedPhoto })
-    setCurrentUser(updatedUser)
+    const updatedUser = { ...actingUser, name: name.trim(), photo: photo || '' }
+    await updateDoc(doc(db, 'users', actingUid), { name: updatedUser.name, photo: updatedUser.photo })
+    if (viewAsUser) setViewAsUser(updatedUser)
+    else setCurrentUser(updatedUser)
   }
 
   async function signOut() {
@@ -599,19 +699,44 @@ function App() {
     }
   }
 
+  function navigate(path) {
+    if (!isAdminPath(path)) setAdminUnlockedUid(null)
+    if (window.location.pathname !== path) window.history.pushState(null, '', path)
+    setPathname(path)
+    window.scrollTo(0, 0)
+  }
+
+  // «Открыть как пользователь»: админ остаётся в своём аккаунте, но сайт показывается
+  // от имени выбранного пользователя (его объявления, поездки, профиль). Пароль пользователя не нужен.
+  // Панель остаётся открытой, чтобы вернуться в неё без пароля (но действует автоблокировка).
+  function startViewAs(user) {
+    setViewAsUser({ ...user, id: user.id })
+    setSelectedAdId(null)
+    setActiveTab(user.role === 'driver' ? 'Мои Обьявления' : 'Сегодня')
+    if (window.location.pathname !== '/') window.history.pushState(null, '', '/')
+    setPathname('/')
+    window.scrollTo(0, 0)
+  }
+
+  function leaveViewAs() {
+    setViewAsUser(null)
+    setActiveTab('Сегодня')
+    navigate(ADMIN_PATH)
+  }
+
   async function handleTripRequest(ad) {
-    if (!currentUser) {
+    if (!actingUser) {
       setSelectedAdId(null)
       openAccount()
       return false
     }
-    if (currentUser.role !== 'client') {
+    if (actingUser.role !== 'client') {
       window.alert('Забронировать поездку может только клиент.')
       return false
     }
     const nextTrip = {
-      clientUid: firebaseUser.uid,
-      clientPhone: currentUser.phone,
+      clientUid: actingUid,
+      clientPhone: actingUser.phone,
       driverUid: ad.ownerUid || '',
       driverName: ad.driverName || 'Водитель KR Taxi',
       driverPhone: ad.phone,
@@ -765,9 +890,8 @@ function App() {
     setFormError('')
     setPhotoProcessing(true)
     try {
-      const photos = await Promise.all(photoData.map((photo, index) => (
-        uploadPhoto(photo, `adPhotos/${firebaseUser.uid}/${id}/${Date.now()}-${index}.jpg`)
-      )))
+      // Сжатые фото хранятся прямо в документе объявления (без Firebase Storage).
+      const photos = [...photoData]
       const nextAd = {
         id,
         from: form.get('from').trim(),
@@ -785,10 +909,10 @@ function App() {
         description: form.get('description').trim(),
         photos,
         owner: true,
-        ownerPhone: currentUser.phone,
-        ownerUid: firebaseUser.uid,
-        driverName: currentUser.name,
-        driverPhoto: currentUser.photo,
+        ownerPhone: actingUser.phone,
+        ownerUid: actingUid,
+        driverName: actingUser.name,
+        driverPhoto: actingUser.photo || '',
       }
       if (editingAd) {
         await updateDoc(doc(db, 'ads', id), nextAd)
@@ -810,41 +934,10 @@ function App() {
     setMyAdsFilter('all')
   }
 
-  async function saveSupportDetails() {
-    setSupportSaving(true)
-    setSupportSaveError('')
-    try {
-      await setDoc(doc(db, 'settings', 'public'), { supportDetails }, { merge: true })
-    } catch (error) {
-      setSupportSaveError(getErrorMessage(error))
-    } finally {
-      setSupportSaving(false)
-    }
-  }
-
-  async function saveNewsItem(newsItem, id) {
-    try {
-      const timestamp = new Date().toISOString()
-      const newsRef = id ? doc(db, 'news', id) : doc(collection(db, 'news'))
-      const imageStoragePath = newsItem.image?.startsWith('data:')
-        ? `newsPhotos/${firebaseUid}/${newsRef.id}/cover.jpg`
-        : newsItem.imageStoragePath || ''
-      const image = await uploadPhoto(newsItem.image || '', imageStoragePath)
-      const savedNews = { ...newsItem, image, imageStoragePath }
-      if (id) {
-        await updateDoc(newsRef, { ...savedNews, updatedAt: timestamp })
-      } else {
-        await setDoc(newsRef, { ...savedNews, createdAt: timestamp, updatedAt: timestamp })
-      }
-      setNewsError('')
-    } catch (error) {
-      const message = getErrorMessage(error)
-      setNewsError(message)
-      throw new Error(message, { cause: error })
-    }
-  }
-
   async function saveReview(trip, { rating, comment }) {
+    if (viewAsUser) {
+      throw new Error('В режиме просмотра нельзя оставлять отзывы от имени пользователя.')
+    }
     if (!firebaseUser || !currentUser || currentUser.role !== 'client') {
       throw new Error('Войти как клиент можно в настройках аккаунта.')
     }
@@ -862,17 +955,6 @@ function App() {
     }
   }
 
-  async function deleteNewsItem(id) {
-    try {
-      await deleteDoc(doc(db, 'news', id))
-      setNewsError('')
-    } catch (error) {
-      const message = getErrorMessage(error)
-      setNewsError(message)
-      throw new Error(message, { cause: error })
-    }
-  }
-
   const formDistricts = formOblast && formOblast !== OTHER_LOCATION && locations[formOblast]
     ? Object.keys(locations[formOblast])
     : []
@@ -882,48 +964,101 @@ function App() {
   const selectedAd = ads.find((ad) => ad.id === selectedAdId)
   const profileAccount = pendingFirebaseUser || firebaseUser
   const authTitle = {
-    choice: 'Аккаунт и данные',
-    method: authMode === 'login' ? 'Вход в аккаунт' : 'Регистрация',
-    phone: authMode === 'login' ? 'Вход по номеру' : 'Регистрация по номеру',
+    login: 'Вход в аккаунт',
+    register: 'Регистрация',
+    phone: 'Вход по SMS-коду',
     code: 'Подтверждение телефона',
     profile: 'Настройка профиля',
   }[authStep]
   const isListingTab = ['Сегодня', 'По дате', 'Мои Обьявления'].includes(activeTab)
-  const monthStats = Array.from({ length: 6 }, (_, index) => {
-    const date = new Date()
-    date.setDate(1)
-    date.setMonth(date.getMonth() - (5 - index))
-    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
-    return {
-      label: date.toLocaleDateString('ru-RU', { month: 'short' }),
-      clients: users.filter((user) => user.role === 'client' && String(user.registeredAt || '').startsWith(key)).length,
-      drivers: users.filter((user) => user.role === 'driver' && String(user.registeredAt || '').startsWith(key)).length,
-      trips: trips.filter((trip) => String(trip.requestedAt || '').startsWith(key)).length,
-    }
-  })
-  const weekdayStats = Array.from({ length: 7 }, (_, day) => ({
-    label: ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'][day],
-    value: ads.filter((ad) => new Date(`${ad.date}T${ad.time || '00:00'}`).getDay() === day).length,
-  }))
-  const hourStats = Array.from({ length: 24 }, (_, hour) => ({
-    label: `${String(hour).padStart(2, '0')}:00`,
-    value: ads.filter((ad) => Number(String(ad.time || '00:00').slice(0, 2)) === hour).length,
-  }))
+  const navTabs = getNavTabs(role, Boolean(actingUser))
+  const navIndex = navTabs.indexOf(activeTab)
 
+  // Смена раздела с направлением анимации (вправо/влево по порядку меню).
+  function changeTab(nextTab) {
+    const from = navTabs.indexOf(activeTab)
+    const to = navTabs.indexOf(nextTab)
+    setSlideDirection(from >= 0 && to >= 0 ? Math.sign(to - from) : 0)
+    setActiveTab(nextTab)
+  }
+
+  const swipe = useSwipeNavigation({
+    enabled: navIndex >= 0 && !modalOpen && !authOpen,
+    onNext: () => {
+      if (navIndex >= 0 && navIndex < navTabs.length - 1) changeTab(navTabs[navIndex + 1])
+    },
+    onPrev: () => {
+      if (navIndex > 0) changeTab(navTabs[navIndex - 1])
+    },
+  })
   if (!authReady) {
     return <main className="main-content"><p role="status">Подключаем аккаунт Firebase…</p></main>
   }
 
   if (selectedAd) {
     return (
-      <AdDetails
-        key={selectedAd.id}
-        ad={selectedAd}
-        photos={getAdPhotos(selectedAd)}
-        theme={theme}
-        onBack={() => setSelectedAdId(null)}
-        onTripRequest={handleTripRequest}
-      />
+      <Suspense fallback={<main className="main-content"><p role="status">Загружаем объявление…</p></main>}>
+        <AdDetails
+          key={selectedAd.id}
+          ad={selectedAd}
+          photos={getAdPhotos(selectedAd)}
+          theme={theme}
+          onBack={() => setSelectedAdId(null)}
+          onTripRequest={handleTripRequest}
+        />
+      </Suspense>
+    )
+  }
+
+  // Служебный адрес /admin: сначала пароль администратора, затем панель.
+  if (isAdminPath(pathname)) {
+    const adminUnlocked = isAdmin && adminUnlockedUid === firebaseUid
+    const loadingProfile = Boolean(adminUnlockedUid) && adminUnlockedUid === firebaseUid && !currentUser
+    const loader = <main className="main-content"><p className="firebase-status" role="status">Загружаем админ-панель…</p></main>
+    return (
+      <div className="app-shell" data-theme={theme}>
+        <Suspense fallback={loader}>
+          {adminUnlocked ? (
+            <main className="main-content">
+              <AdminPanel
+                ads={ads}
+                today={today}
+                currentUser={currentUser}
+                supportDetails={supportDetails}
+                newsItems={newsItems}
+                onOpenAd={setSelectedAdId}
+                onViewAs={startViewAs}
+                onExit={() => navigate('/')}
+              />
+            </main>
+          ) : loadingProfile && profileError ? (
+            <main className="main-content">
+              <section className="profile-page">
+                <h1>Не удалось открыть админ-панель</h1>
+                <p className="form-error" role="alert">
+                  Firebase не дал загрузить профиль администратора: {profileError}
+                </p>
+                <p className="account-notice">
+                  Чаще всего это значит, что новые правила Firestore не опубликованы. Firebase Console → Firestore Database →
+                  Rules → вставьте содержимое файла firestore.rules → Publish. Затем обновите страницу.
+                </p>
+                <button type="button" className="submit-button" onClick={() => window.location.reload()}>Обновить страницу</button>
+              </section>
+            </main>
+          ) : loadingProfile ? loader : (
+            <AdminGate
+              firebaseUser={firebaseUser}
+              isAdmin={isAdmin}
+              notice={adminLockNotice}
+              onUnlock={(uid) => {
+                setAdminLockNotice('')
+                setAdminUnlockedUid(uid)
+              }}
+              onExit={() => navigate('/')}
+            />
+          )}
+        </Suspense>
+      </div>
     )
   }
 
@@ -931,8 +1066,9 @@ function App() {
     <div id="top" className="app-shell" data-theme={theme}>
       <Header
         activeTab={activeTab}
-        onTabChange={setActiveTab}
+        onTabChange={changeTab}
         locations={locations}
+        ads={ads}
         selectedOblast={selectedOblast}
         selectedDistrict={selectedDistrict}
         selectedSettlement={selectedSettlement}
@@ -950,114 +1086,67 @@ function App() {
         theme={theme}
         onThemeToggle={changeTheme}
         role={role}
-        user={currentUser}
+        user={actingUser}
         onAccountClick={openAccount}
       />
 
+      {viewAsUser && (
+        <div className="impersonation-banner" role="status">
+          <span>Вы смотрите сайт от имени <b>{viewAsUser.name || 'пользователя'}</b> (режим администратора).</span>
+          <button type="button" onClick={leaveViewAs}>Вернуться в админ-панель</button>
+        </div>
+      )}
+      {banNotice && (
+        <div className="form-error firebase-error ban-notice" role="alert">
+          <span>{banNotice}</span>
+          <button type="button" onClick={() => setBanNotice('')} aria-label="Скрыть сообщение">×</button>
+        </div>
+      )}
       {dataLoading && <p className="firebase-status" role="status">Загружаем данные Firebase…</p>}
       {dataError && <p className="form-error firebase-error" role="alert">{dataError}</p>}
 
-      <main className="main-content">
-        {!isListingTab && activeTab === 'Админ-панель' && isAdmin && (
-          <section className="admin-dashboard">
-            <header className="section-title">
-              <div><p className="eyebrow">Управление KR Taxi</p><h1>Панель администратора</h1></div>
-              <span className="admin-local-note">Общие данные Firebase</span>
-            </header>
-            <div className="admin-metrics">
-              <article><span>Пользователи</span><strong>{users.length}</strong><small>учётных записей</small></article>
-              <article><span>Водители</span><strong>{users.filter((user) => user.role === 'driver').length}</strong><small>зарегистрировано</small></article>
-              <article><span>Клиенты</span><strong>{users.filter((user) => user.role === 'client').length}</strong><small>зарегистрировано</small></article>
-              <article><span>Запросы на поездки</span><strong>{trips.length}</strong><small>по истории бронирований</small></article>
-            </div>
-            <div className="admin-chart-grid">
-              <section className="admin-chart">
-                <h2>Рост клиентов, водителей и запросов</h2>
-                <div className="chart-months">
-                  {monthStats.map((month) => <div key={month.label} className="chart-month">
-                    <div className="chart-bars">
-                      <span title={`${month.clients} клиентов`} style={{ height: `${Math.max(4, month.clients * 18)}px` }} />
-                      <span title={`${month.drivers} водителей`} style={{ height: `${Math.max(4, month.drivers * 18)}px` }} />
-                      <span title={`${month.trips} запросов`} style={{ height: `${Math.max(4, month.trips * 18)}px` }} />
-                    </div><small>{month.label}</small>
-                  </div>)}
-                </div>
-                <p className="chart-legend"><span>Клиенты</span><span>Водители</span><span>Запросы поездок</span></p>
-              </section>
-              <section className="admin-chart">
-                <h2>Объявления по дням недели</h2>
-                <div className="chart-columns">
-                  {weekdayStats.map((day) => <div className="chart-column" key={day.label}>
-                    <strong>{day.value}</strong><span style={{ height: `${Math.max(5, day.value * 18)}px` }} /><small>{day.label}</small>
-                  </div>)}
-                </div>
-              </section>
-              <section className="admin-chart admin-hour-chart">
-                <h2>Расписание объявлений по часу отправления</h2>
-                <div className="hour-chart" aria-label="Количество объявлений на каждый час">
-                  {hourStats.map((hour) => <div key={hour.label} title={`${hour.label}: ${hour.value} поездок`} style={{ height: `${Math.max(4, hour.value * 16)}px` }} />)}
-                </div>
-                <div className="hour-labels"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:00</span></div>
-                <p className="chart-caption">Столбцы показывают каждый час суток; подписи ниже — дни и часы. В графике учитываются даты и время отправления из объявлений, запросы на бронирование считаются отдельно.</p>
-              </section>
-            </div>
-            <section className="admin-moderation">
-              <div className="admin-section-heading"><div><p className="eyebrow">Модерация</p><h2>Все объявления <span>{ads.length}</span></h2></div></div>
-              {ads.length ? ads.map((ad) => <article className="moderation-row" key={ad.id}>
-                <div><strong>{ad.from} → {ad.to}</strong><small>{ad.car} · {ad.date} в {ad.time} · {ad.phone}</small></div>
-                <button type="button" className="moderation-delete" onClick={() => deleteAd(ad)}>Удалить</button>
-              </article>) : <p className="chart-caption">Объявлений пока нет.</p>}
-            </section>
-            <section className="admin-support-settings">
-              <label>Реквизиты для поддержки (будут видны посетителям)
-                <textarea rows="2" value={supportDetails} onChange={(event) => {
-                  setSupportDetails(event.target.value)
-                }} placeholder="Название банка и номер счёта / карты" />
-              </label>
-              {supportSaveError && <p className="form-error" role="alert">{supportSaveError}</p>}
-              <button type="button" className="submit-button" onClick={saveSupportDetails} disabled={supportSaving}>
-                {supportSaving ? 'Сохраняем…' : 'Сохранить реквизиты'}
-              </button>
-            </section>
-            <NewsManagement
-              items={newsItems}
-              today={today}
-              onSave={saveNewsItem}
-              onDelete={deleteNewsItem}
-              compressPhoto={compressCarPhoto}
-            />
-          </section>
+      <main className="main-content" {...swipe.handlers}>
+        {navIndex >= 0 && navTabs.length > 1 && (
+          <div className={swipeStyles.dots} aria-hidden="true">
+            {navTabs.map((tab) => <span key={tab} className={tab === activeTab ? swipeStyles.dotActive : swipeStyles.dot} />)}
+          </div>
         )}
-
-        {!isListingTab && activeTab === 'История поездок' && currentUser && (
+        <div ref={swipe.contentRef}>
+        <div
+          key={activeTab}
+          className={[swipeStyles.slide, slideDirection > 0 && swipeStyles.fromRight, slideDirection < 0 && swipeStyles.fromLeft].filter(Boolean).join(' ')}
+        >
+        {!isListingTab && activeTab === 'История поездок' && actingUser && (
           <section className="history-page">
             <p className="eyebrow">Ваши поездки</p><h1>История поездок</h1>
             {isDriver ? (
-              ads.filter((ad) => ad.ownerUid === firebaseUser.uid && ad.date < today).length
-                ? ads.filter((ad) => ad.ownerUid === firebaseUser.uid && ad.date < today).map((ad) => (
+              ads.filter((ad) => ad.ownerUid === actingUid && ad.date < today).length
+                ? ads.filter((ad) => ad.ownerUid === actingUid && ad.date < today).map((ad) => (
                   <article className="history-card" key={ad.id}><strong>{ad.from} → {ad.to}</strong><span>{ad.date} · {ad.time} · {ad.price}</span><small>{ad.car} · поездка отмечена по дате объявления</small></article>
                 ))
                 : <div className="empty-state"><h3>Завершённых поездок пока нет</h3><p>История появится после даты опубликованной поездки.</p></div>
-            ) : trips.filter((trip) => trip.clientUid === firebaseUser.uid).length
-              ? trips.filter((trip) => trip.clientUid === firebaseUser.uid).map((trip) => (
+            ) : trips.filter((trip) => trip.clientUid === actingUid).length
+              ? trips.filter((trip) => trip.clientUid === actingUid).map((trip) => (
                 <article className="history-card" key={trip.id}><strong>{trip.from} → {trip.to}</strong><span>{trip.date} · {trip.time} · {trip.price}</span><small>Водитель: {trip.driverName} · {trip.driverPhone} · {trip.status}</small></article>
               ))
               : <div className="empty-state"><h3>История поездок пока пуста</h3><p>Когда вы отправите запрос на бронирование, поездка появится здесь.</p></div>}
           </section>
         )}
 
-        {!isListingTab && activeTab === 'Профиль' && currentUser && (
-          <ProfilePage user={currentUser} onSave={updateProfile} onSignOut={signOut} />
+        {!isListingTab && activeTab === 'Профиль' && actingUser && (
+          <ProfilePage key={actingUid} user={actingUser} onSave={updateProfile} onSignOut={viewAsUser ? leaveViewAs : signOut} />
         )}
 
-        {!isListingTab && activeTab === 'Ваши отзывы' && currentUser && (
-          <ReviewsPage
-            user={currentUser}
-            trips={trips}
-            reviews={reviews}
-            today={today}
-            onSave={saveReview}
-          />
+        {!isListingTab && activeTab === 'Ваши отзывы' && actingUser && (
+          <Suspense fallback={<p className="firebase-status" role="status">Загружаем отзывы…</p>}>
+            <ReviewsPage
+              user={actingUser}
+              trips={trips}
+              reviews={reviews}
+              today={today}
+              onSave={saveReview}
+            />
+          </Suspense>
         )}
 
         {isListingTab && <section className="search-panel">
@@ -1158,7 +1247,7 @@ function App() {
                 }
               }}
             >
-              {(ad.ownerUid === firebaseUser?.uid && activeTab === 'Мои Обьявления') && (
+              {(ad.ownerUid === actingUid && activeTab === 'Мои Обьявления') && (
                 <div className="ad-actions">
                   <button
                     type="button"
@@ -1227,6 +1316,8 @@ function App() {
         </section>}
 
         {activeTab === 'Сегодня' && <NewsFeed items={newsItems} error={newsError} />}
+        </div>
+        </div>
       </main>
 
       {isDriver && isListingTab && <button type="button" className="add-button" onClick={openAddModal}>
@@ -1319,7 +1410,7 @@ function App() {
               )}
               {photoProcessing && <p className="photo-status" role="status">Обрабатываем фотографию…</p>}
               {formError && <p className="form-error" role="alert">{formError}</p>}
-              <label>Телефон<input name="phone" required readOnly value={currentUser.phone} aria-describedby="driver-phone-note" /></label>
+              <label>Телефон<input name="phone" required readOnly value={actingUser.phone} aria-describedby="driver-phone-note" /></label>
               <span id="driver-phone-note" className="photo-hint">Номер профиля водителя автоматически указан в объявлении.</span>
               <label>Telegram (необязательно)<input name="telegram" defaultValue={editingAd?.telegram || ''} placeholder="@username" /></label>
               <button type="submit" className="submit-button" disabled={photoProcessing}>
@@ -1336,37 +1427,43 @@ function App() {
               <div><p className="eyebrow">KR Taxi</p><h2 id="account-title">{authTitle}</h2></div>
               <button type="button" className="close-button" onClick={closeAccountModal} disabled={Boolean(firebaseUser && !currentUser)} aria-label="Закрыть">×</button>
             </div>
-            {authStep === 'choice' ? (
-              <div className="account-form auth-choice">
-                <p className="account-notice">У вас уже есть аккаунт KR Taxi?</p>
-                <button type="button" className="submit-button" onClick={() => chooseAuthMode('login')}>Войти в аккаунт</button>
-                <button type="button" className="auth-secondary-button" onClick={() => chooseAuthMode('register')}>Зарегистрироваться</button>
-              </div>
-            ) : authStep === 'method' ? (
-              <div className="account-form auth-choice">
-                <p className="account-notice">{authMode === 'login' ? 'Выберите, как вы входили раньше:' : 'Выберите способ регистрации:'}</p>
-                <button type="button" className="auth-google-button" onClick={handleGoogleSignIn} disabled={authBusy}>
-                  <svg aria-hidden="true" viewBox="0 0 48 48" width="20" height="20">
-                    <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
-                    <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
-                    <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" />
-                    <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
-                  </svg>
-                  {authBusy ? 'Подождите…' : authMode === 'login' ? 'Войти через Gmail' : 'Регистрация через Gmail'}
-                </button>
-                <button type="button" className="auth-secondary-button" onClick={() => { setAuthError(''); setAuthStep('phone') }} disabled={authBusy}>
-                  {authMode === 'login' ? 'Войти по номеру телефона' : 'Регистрация по номеру телефона'}
-                </button>
-                {authError && <p className="form-error" role="alert">{authError}</p>}
-                <button type="button" className="auth-back-button" onClick={() => { setAuthError(''); setAuthStep('choice') }}>← Назад</button>
-              </div>
-            ) : (
-            <form className="account-form" onSubmit={authStep === 'phone' ? handleRegister : authStep === 'code' ? handleVerifyCode : handleCreateProfile}>
-              {authStep === 'phone' ? (
+            <form
+              className="account-form"
+              onSubmit={{
+                login: handlePasswordLogin,
+                register: handleRegister,
+                phone: handleRegister,
+                code: handleVerifyCode,
+              }[authStep] || handleCreateProfile}
+            >
+              {authStep === 'login' ? (
                 <>
-                  <label>Номер телефона<input name="phone" type="tel" required placeholder="+996 555 123 456" /></label>
-                  <p className="account-notice">Мы отправим одноразовый SMS-код для {authMode === 'login' ? 'входа' : 'регистрации'}.</p>
-                  <button type="button" className="auth-back-button" onClick={() => { setAuthError(''); setAuthStep('method') }}>← Другой способ</button>
+                  {authNotice && <p className="account-notice auth-notice-highlight">{authNotice}</p>}
+                  <label>Номер телефона<PhoneInput name="phone" /></label>
+                  <PasswordField name="password" label="Пароль" autoComplete="current-password" />
+                  {SMS_AUTH_ENABLED ? (
+                    <button type="button" className={authStyles.forgot} onClick={() => goToAuthStep('phone')}>
+                      Забыли пароль? Войти по SMS-коду
+                    </button>
+                  ) : (
+                    <p className="account-notice">Забыли пароль? Напишите в поддержку сайта (контакты внизу страницы).</p>
+                  )}
+                </>
+              ) : authStep === 'register' ? (
+                <>
+                  <label>Номер телефона<PhoneInput name="phone" /></label>
+                  <PasswordField name="password" label="Придумайте пароль" autoComplete="new-password" />
+                  <PasswordField name="passwordRepeat" label="Повторите пароль" autoComplete="new-password" />
+                  <p className="account-notice">
+                    {SMS_AUTH_ENABLED
+                      ? 'Мы отправим SMS-код, чтобы подтвердить, что номер ваш. Дальше вы будете входить по номеру и паролю.'
+                      : 'Дальше вы будете входить по этому номеру и паролю. Запомните пароль.'}
+                  </p>
+                </>
+              ) : authStep === 'phone' ? (
+                <>
+                  <label>Номер телефона<PhoneInput name="phone" /></label>
+                  <p className="account-notice">Мы отправим одноразовый SMS-код для входа.</p>
                 </>
               ) : authStep === 'code' ? (
                 <>
@@ -1378,20 +1475,20 @@ function App() {
                     recaptchaVerifier.current?.clear()
                     recaptchaVerifier.current = null
                     setConfirmationResult(null)
+                    goToAuthStep(pendingProfile?.password ? 'register' : 'phone')
                     setPendingProfile(null)
-                    setAuthStep('phone')
                   }}>Изменить номер</button>
                 </>
               ) : (
                 <>
                   {authNotice && <p className="account-notice auth-notice-highlight">{authNotice}</p>}
                   <label>Фамилия и имя<input name="name" required placeholder="Например: Айбек Осмонов" defaultValue={profileAccount?.displayName || ''} /></label>
-                  {profileAccount?.phoneNumber ? (
-                    <label>Подтверждённый номер<input value={profileAccount.phoneNumber} readOnly /></label>
+                  {getAccountPhone(profileAccount) ? (
+                    <label>Номер телефона<input value={getAccountPhone(profileAccount)} readOnly /></label>
                   ) : (
                     <>
                       <label>Gmail<input value={profileAccount?.email || ''} readOnly /></label>
-                      <label>Телефон для связи<input name="contactPhone" type="tel" required placeholder="+996 555 123 456" /></label>
+                      <label>Телефон для связи<PhoneInput name="contactPhone" /></label>
                     </>
                   )}
                   <label>Тип аккаунта
@@ -1404,22 +1501,56 @@ function App() {
                     <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleProfilePhoto} />
                   </label>
                   {profilePhoto && <img className="account-photo-preview" src={profilePhoto} alt="Фото профиля" />}
-                  <p className="account-notice">Администратор назначается владельцем проекта в Firebase Console.</p>
                 </>
               )}
               {authError && <p className="form-error" role="alert">{authError}</p>}
               <div id="recaptcha-container" />
               <button type="submit" className="submit-button" disabled={authBusy}>
-                {authBusy ? 'Подождите…' : authStep === 'phone' ? 'Отправить SMS-код' : authStep === 'code' ? 'Подтвердить код' : 'Создать профиль'}
+                {authBusy ? 'Подождите…' : {
+                  login: 'Войти',
+                  register: SMS_AUTH_ENABLED ? 'Получить SMS-код' : 'Зарегистрироваться',
+                  phone: 'Отправить SMS-код',
+                  code: 'Подтвердить код',
+                }[authStep] || 'Создать профиль'}
               </button>
+
+              {['login', 'register', 'phone'].includes(authStep) && (
+                <div className={authStyles.links}>
+                  <button type="button" className={authStyles.link} onClick={handleGoogleSignIn} disabled={authBusy}>
+                    <svg aria-hidden="true" viewBox="0 0 48 48" width="16" height="16">
+                      <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+                      <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+                      <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+                      <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
+                    </svg>
+                    {authStep === 'register' ? 'Регистрация через Gmail' : 'Войти через Gmail'}
+                  </button>
+                  <span className={authStyles.separator} aria-hidden="true">·</span>
+                  {authStep === 'register' ? (
+                    <button type="button" className={authStyles.link} onClick={() => goToAuthStep('login')}>Уже есть аккаунт? Войти</button>
+                  ) : (
+                    <button type="button" className={authStyles.link} onClick={() => goToAuthStep('register')}>Зарегистрироваться</button>
+                  )}
+                </div>
+              )}
+              {authStep === 'phone' && (
+                <button type="button" className={authStyles.forgot} onClick={() => goToAuthStep('login')}>← Войти по номеру и паролю</button>
+              )}
             </form>
-            )}
           </section>
         </div>
       )}
+      <Suspense fallback={null}>
+        <AiChat
+          user={currentUser}
+          theme={theme}
+          raised={isDriver && isListingTab}
+          onLogin={openAccount}
+        />
+      </Suspense>
       <Footer
         supportDetails={supportDetails}
-        user={currentUser}
+        user={actingUser}
         onNavigate={setActiveTab}
         onOpenAccount={openAccount}
       />

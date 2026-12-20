@@ -1,0 +1,95 @@
+// Элементы окна входа: ссылки под кнопкой и поле пароля.
+
+$brand: #138a6a;
+$muted: #64786f;
+
+@mixin dark {
+  :global(.app-shell[data-theme='dark']) & {
+    @content;
+  }
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 10px;
+  margin-top: 4px;
+}
+
+.link,
+.forgot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  padding: 4px 2px;
+  color: $brand;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    text-decoration: underline;
+  }
+
+  &:disabled {
+    cursor: wait;
+    opacity: 0.6;
+  }
+
+  @include dark {
+    color: #76dbb8;
+  }
+}
+
+.forgot {
+  justify-self: start;
+  color: $muted;
+  font-size: 13px;
+  font-weight: 600;
+
+  @include dark {
+    color: #9fb5ad;
+  }
+}
+
+.separator {
+  color: #b5c4bf;
+}
+
+.passwordWrap {
+  position: relative;
+  display: block;
+
+  input {
+    padding-right: 86px !important;
+  }
+}
+
+.eye {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 8px;
+  color: $brand;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transform: translateY(-50%);
+
+  &:hover {
+    background: rgba(19, 138, 106, 0.08);
+  }
+
+  @include dark {
+    color: #76dbb8;
+  }
+}

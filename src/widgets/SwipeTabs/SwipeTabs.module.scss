@@ -1,0 +1,59 @@
+// Анимация смены разделов при свайпе и индикатор-точки (только на телефоне).
+
+.slide {
+  animation: fade 0.25s ease;
+}
+
+.fromRight {
+  animation-name: fromRight;
+}
+
+.fromLeft {
+  animation-name: fromLeft;
+}
+
+@keyframes fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fromRight {
+  from { opacity: 0; transform: translateX(40px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes fromLeft {
+  from { opacity: 0; transform: translateX(-40px); }
+  to { opacity: 1; transform: none; }
+}
+
+.dots {
+  display: none;
+
+  @media (max-width: 768px) and (pointer: coarse) {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 0 2px;
+  }
+}
+
+.dot,
+.dotActive {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(19, 138, 106, 0.25);
+  transition: width 0.25s ease, background 0.25s ease;
+}
+
+.dotActive {
+  width: 18px;
+  background: #138a6a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide {
+    animation: none;
+  }
+}

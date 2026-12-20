@@ -5,42 +5,81 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isAdmin() {
+    // Аккаунты администраторов. Список должен совпадать с src/admin/adminAccess.js.
+    // 996773656576@phone.krtaxi.kg — служебный email входа «номер + пароль» для +996773656576.
+    function isAdminAccount() {
       return signedIn()
-        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+        && ((request.auth.token.email is string
+            && request.auth.token.email_verified == true
+            && request.auth.token.email.lower() in ['danielkydyraliev10@gmail.com'])
+          || (request.auth.token.email is string
+            && request.auth.token.email.lower() in ['996773656576@phone.krtaxi.kg'])
+          || (request.auth.token.phone_number is string
+            && request.auth.token.phone_number in ['+996773656576']));
+    }
+
+    function isAdmin() {
+      return isAdminAccount()
+        || (signedIn()
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin');
+    }
+
+    // true, если администратор заблокировал текущего пользователя (навсегда или до ban.until).
+    // Поле ban ставит администратор (сам пользователь менять его не может — см. users update).
+    function isBanned() {
+      let profile = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      return 'ban' in profile
+        && (profile.ban.get('permanent', false) == true
+          || (profile.ban.get('until', null) is timestamp && profile.ban.until > request.time));
     }
 
     match /ads/{adId} {
       allow read: if true;
-      allow create: if signedIn()
+      // isAdmin() — режим «Открыть как пользователь»: админ публикует и правит объявления за водителя.
+      allow create: if (signedIn()
         && request.resource.data.ownerUid == request.auth.uid
-        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'driver';
-      allow update: if signedIn()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'driver'
+        && !isBanned())
+        || isAdmin();
+      allow update: if (signedIn()
         && resource.data.ownerUid == request.auth.uid
         && request.resource.data.ownerUid == request.auth.uid
-        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'driver';
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'driver'
+        && !isBanned())
+        || isAdmin();
       allow delete: if signedIn()
         && (resource.data.ownerUid == request.auth.uid || isAdmin());
     }
 
     match /users/{userId} {
+      // true, если обновление не трогает уже выданный ID и uid профиля.
+      function idUnchanged() {
+        return (!('userNumber' in resource.data)
+            || request.resource.data.get('userNumber', null) == resource.data.userNumber)
+          && request.resource.data.get('uid', null) == resource.data.get('uid', null);
+      }
+
       allow get: if signedIn() && (request.auth.uid == userId || isAdmin());
       allow list: if isAdmin();
       // userNumber — 7-значный ID. 0000001 зарезервирован за администратором,
       // обычные пользователи получают следующий номер из counters/users.
       allow create: if signedIn()
         && request.auth.uid == userId
-        && request.resource.data.role in ['client', 'driver']
+        && (request.resource.data.role in ['client', 'driver']
+          || (request.resource.data.role == 'admin' && isAdminAccount()))
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.userNumber is int
         && request.resource.data.userNumber >= 2
         && request.resource.data.userNumber <= 9999999
         && getAfter(/databases/$(database)/documents/counters/users).data.last == request.resource.data.userNumber;
+      // Выданный ID (userNumber) и uid неизменяемы — их не может поменять никто, включая администратора.
       allow update: if signedIn()
+        && idUnchanged()
         && ((request.auth.uid == userId
           && request.resource.data.role == resource.data.role
           && request.resource.data.uid == resource.data.uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'photo']))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'photo'])
+          && !isBanned())
           // старому аккаунту без ID один раз выдаётся следующий номер из counters/users
           || (request.auth.uid == userId
           && !('userNumber' in resource.data)
@@ -75,9 +114,11 @@ service cloud.firestore {
     }
 
     match /trips/{tripId} {
-      allow create: if signedIn()
+      allow create: if (signedIn()
         && request.resource.data.clientUid == request.auth.uid
-        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'client';
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'client'
+        && !isBanned())
+        || isAdmin();
       allow get, list: if isAdmin() || (signedIn() && resource.data.clientUid == request.auth.uid);
       allow update, delete: if isAdmin();
     }
@@ -85,6 +126,17 @@ service cloud.firestore {
     match /settings/{settingId} {
       allow read: if settingId == 'public';
       allow write: if isAdmin();
+    }
+
+    // Журнал действий администраторов (бан, разбан, просмотр аккаунта).
+    // Запись добавляет админ от своего имени; изменить или удалить её нельзя никому.
+    match /adminLog/{entryId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.adminUid == request.auth.uid
+        && request.resource.data.action in ['ban', 'unban', 'view_as']
+        && request.resource.data.at == request.time;
+      allow update, delete: if false;
     }
 
     match /news/{newsId} {
@@ -97,6 +149,7 @@ service cloud.firestore {
         || (signedIn() && resource.data.clientUid == request.auth.uid);
       allow create: if signedIn()
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'client'
+        && !isBanned()
         && request.resource.data.keys().hasOnly(['tripId', 'clientUid', 'rating', 'comment', 'createdAt'])
         && request.resource.data.keys().hasAll(['tripId', 'clientUid', 'rating', 'comment', 'createdAt'])
         && request.resource.data.tripId == tripId
@@ -109,7 +162,9 @@ service cloud.firestore {
         && request.resource.data.createdAt is string
         && exists(/databases/$(database)/documents/trips/$(tripId))
         && get(/databases/$(database)/documents/trips/$(tripId)).data.clientUid == request.auth.uid;
-      allow update, delete: if false;
+      allow update: if false;
+      // Администратор может удалить неприемлемый отзыв (модерация).
+      allow delete: if isAdmin();
     }
   }
 }

@@ -1,8 +1,9 @@
 import { getApp, getApps, initializeApp } from 'firebase/app'
 import { getAuth } from 'firebase/auth'
 import { getFirestore } from 'firebase/firestore'
-import { getStorage } from 'firebase/storage'
 
+// Сайт работает на бесплатном тарифе Firebase (Spark): Authentication + Firestore.
+// Storage и Cloud Functions на нём недоступны, поэтому не используются.
 const firebaseConfig = {
   apiKey: 'AIzaSyAei2Ux3jMY_3gXFTA9kM95WfWJJFEHUm4',
   authDomain: 'kr-taxi-b87c5.firebaseapp.com',
@@ -15,4 +16,3 @@ const firebaseConfig = {
 export const app = getApps().length ? getApp() : initializeApp(firebaseConfig)
 export const auth = getAuth(app)
 export const db = getFirestore(app)
-export const storage = getStorage(app)

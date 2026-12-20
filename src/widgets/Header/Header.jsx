@@ -1,10 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import taxiEmblem from '../../assets/components/svg/taxi-emblem.svg'
+import { getNavTabs } from '../../navigation.js'
+
+const DestinationMap = lazy(() => import('../DestinationMap/DestinationMap.jsx'))
+
+const LISTING_TABS = ['Сегодня', 'По дате', 'Мои Обьявления']
 
 function Header({
   activeTab,
   onTabChange,
   locations,
+  ads,
   selectedOblast,
   selectedDistrict,
   selectedSettlement,
@@ -21,16 +27,7 @@ function Header({
   const [destinationOpen, setDestinationOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const settingsRef = useRef(null)
-  const isKnownOblast = Object.prototype.hasOwnProperty.call(locations, selectedOblast)
-  const districts = isKnownOblast ? Object.keys(locations[selectedOblast]) : []
-  const settlements = isKnownOblast && selectedDistrict && selectedDistrict !== '__other__'
-    ? locations[selectedOblast][selectedDistrict]
-    : []
-  const isKnownDistrict = districts.includes(selectedDistrict)
-  const isKnownSettlement = settlements.includes(selectedSettlement)
-  const oblastSelectValue = isKnownOblast || !selectedOblast ? selectedOblast : '__other__'
-  const districtSelectValue = isKnownDistrict || !selectedDistrict ? selectedDistrict : '__other__'
-  const settlementSelectValue = isKnownSettlement || !selectedSettlement ? selectedSettlement : '__other__'
+  const hasDestination = Boolean(selectedOblast || selectedDistrict || selectedSettlement)
 
   useEffect(() => {
     function handleOutsideClick(event) {
@@ -57,13 +54,7 @@ function Header({
       </button>
 
       <nav className="nav-tabs" aria-label="Основная навигация">
-        {[
-          ...(role === 'driver' ? ['Мои Обьявления'] : []),
-          'Сегодня',
-          'По дате',
-          ...(role === 'admin' ? ['Админ-панель'] : []),
-          ...(user ? ['История поездок'] : []),
-        ].map((tab) => (
+        {getNavTabs(role, Boolean(user)).map((tab) => (
           <button
             type="button"
             key={tab}
@@ -78,11 +69,8 @@ function Header({
         ))}
         <button
           type="button"
-          className={activeTab === 'Куда Ехать?' ? 'nav-tab active' : 'nav-tab'}
-          onClick={() => {
-            onTabChange('Куда Ехать?')
-            setDestinationOpen((open) => !open)
-          }}
+          className={destinationOpen || hasDestination ? 'nav-tab active' : 'nav-tab'}
+          onClick={() => setDestinationOpen(true)}
           aria-expanded={destinationOpen}
         >
           Куда Ехать? <span className="chevron" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 3.5 5 6.5 8 3.5" /></svg></span>
@@ -140,58 +128,26 @@ function Header({
       </div>
 
       {destinationOpen && (
-        <div className="destination-menu">
-          <div className="destination-heading">
-            <div><small>Выберите маршрут</small><strong>Куда ехать</strong></div>
-            <button type="button" onClick={onClearDestination}>Сбросить</button>
-          </div>
-          <label>
-            Область
-            <select value={oblastSelectValue} onChange={(event) => onOblastChange(event.target.value)}>
-              <option value="">Все 7 областей</option>
-              {Object.keys(locations).map((oblast) => <option key={oblast} value={oblast}>{oblast}</option>)}
-              <option value="__other__">Другое…</option>
-            </select>
-          </label>
-          {(selectedOblast === '__other__' || (selectedOblast && !isKnownOblast)) && (
-            <label>
-              Своя область
-              <input value={selectedOblast === '__other__' ? '' : selectedOblast} onChange={(event) => onOblastChange(event.target.value)} placeholder="Введите область" />
-            </label>
-          )}
-          {selectedOblast && selectedOblast !== '__other__' && (
-            <label>
-              Район
-              <select value={districtSelectValue} onChange={(event) => onDistrictChange(event.target.value)}>
-                <option value="">Все районы</option>
-                {districts.map((district) => <option key={district} value={district}>{district}</option>)}
-                <option value="__other__">Другое…</option>
-              </select>
-            </label>
-          )}
-          {(selectedDistrict === '__other__' || (selectedDistrict && !isKnownDistrict)) && (
-            <label>
-              Свой район
-              <input value={selectedDistrict === '__other__' ? '' : selectedDistrict} onChange={(event) => onDistrictChange(event.target.value)} placeholder="Введите район" />
-            </label>
-          )}
-          {selectedDistrict && selectedDistrict !== '__other__' && (
-            <label>
-              Город / село
-              <select value={settlementSelectValue} onChange={(event) => onSettlementChange(event.target.value)}>
-                <option value="">Все населённые пункты</option>
-                {settlements.map((settlement) => <option key={settlement} value={settlement}>{settlement}</option>)}
-                <option value="__other__">Другое…</option>
-              </select>
-            </label>
-          )}
-          {(selectedSettlement === '__other__' || (selectedSettlement && !isKnownSettlement)) && (
-            <label>
-              Свой город / село
-              <input value={selectedSettlement === '__other__' ? '' : selectedSettlement} onChange={(event) => onSettlementChange(event.target.value)} placeholder="Введите населённый пункт" />
-            </label>
-          )}
-        </div>
+        <Suspense fallback={null}>
+          <DestinationMap
+            open={destinationOpen}
+            onClose={() => setDestinationOpen(false)}
+            onShowResults={() => {
+              setDestinationOpen(false)
+              if (!LISTING_TABS.includes(activeTab)) onTabChange('По дате')
+            }}
+            theme={theme}
+            locations={locations}
+            ads={ads}
+            selectedOblast={selectedOblast}
+            selectedDistrict={selectedDistrict}
+            selectedSettlement={selectedSettlement}
+            onOblastChange={onOblastChange}
+            onDistrictChange={onDistrictChange}
+            onSettlementChange={onSettlementChange}
+            onClear={onClearDestination}
+          />
+        </Suspense>
       )}
     </header>
   )

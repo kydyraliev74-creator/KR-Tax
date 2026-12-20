@@ -2650,7 +2650,6 @@ button.driver-stat:hover,
   }
 }
 
-.section-title,
 .admin-section-heading {
   display: flex;
   align-items: center;
@@ -2658,7 +2657,6 @@ button.driver-stat:hover,
   gap: 16px;
 }
 
-.section-title h1,
 .history-page h1,
 .profile-page h1,
 .reviews-page h1 {
@@ -2667,32 +2665,18 @@ button.driver-stat:hover,
   font-size: 32px;
 }
 
-.admin-local-note,
-.chart-caption,
 .account-notice {
   color: #82958f;
   font-size: 12px;
   line-height: 1.5;
 }
 
-.admin-dashboard,
 .history-page,
 .profile-page,
 .reviews-page {
   padding: 32px 0 48px;
 }
 
-.admin-metrics {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-  margin: 24px 0;
-}
-
-.admin-metrics article,
-.admin-chart,
-.admin-moderation,
-.admin-support-settings,
 .admin-news-manager,
 .profile-form {
   border: 1px solid #e0ede8;
@@ -2702,152 +2686,6 @@ button.driver-stat:hover,
   box-shadow: 0 8px 26px rgba(34, 88, 72, 0.05);
 }
 
-.admin-metrics article {
-  display: grid;
-  gap: 7px;
-}
-
-.admin-metrics span,
-.admin-metrics small {
-  color: #82958f;
-  font-size: 12px;
-}
-
-.admin-metrics strong {
-  color: #207d69;
-  font-size: 30px;
-}
-
-.admin-chart-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.admin-chart h2,
-.admin-moderation h2 {
-  margin: 0 0 20px;
-  color: #244e44;
-  font-size: 17px;
-}
-
-.chart-months,
-.chart-columns {
-  height: 155px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-around;
-  gap: 10px;
-  border-bottom: 1px solid #e0ede8;
-}
-
-.chart-month,
-.chart-column {
-  min-width: 0;
-  height: 100%;
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 7px;
-  color: #82958f;
-  font-size: 11px;
-}
-
-.chart-bars {
-  height: 118px;
-  display: flex;
-  align-items: flex-end;
-  gap: 4px;
-}
-
-.chart-bars span,
-.chart-column span {
-  width: 12px;
-  min-height: 4px;
-  border-radius: 5px 5px 0 0;
-  background: #24b49c;
-}
-
-.chart-bars span:nth-child(2) {
-  background: #75c879;
-}
-
-.chart-bars span:nth-child(3),
-.chart-legend span:nth-child(3)::before {
-  background: #698ee8;
-}
-
-.chart-legend span:nth-child(2)::before {
-  background: #75c879;
-}
-
-.chart-column {
-  gap: 4px;
-}
-
-.chart-column strong {
-  color: #397366;
-}
-
-.chart-column span {
-  width: min(25px, 70%);
-}
-
-.chart-legend {
-  display: flex;
-  gap: 18px;
-  margin: 14px 0 0;
-  color: #82958f;
-  font-size: 11px;
-}
-
-.chart-legend span::before {
-  width: 8px;
-  height: 8px;
-  display: inline-block;
-  margin-right: 6px;
-  border-radius: 50%;
-  background: #24b49c;
-  content: "";
-}
-
-.chart-legend span + span::before {
-  background: #75c879;
-}
-
-.admin-hour-chart {
-  grid-column: 1 / -1;
-}
-
-.hour-chart {
-  height: 120px;
-  display: flex;
-  align-items: flex-end;
-  gap: 6px;
-  border-bottom: 1px solid #e0ede8;
-}
-
-.hour-chart div {
-  min-width: 2px;
-  flex: 1;
-  border-radius: 4px 4px 0 0;
-  background: linear-gradient(180deg, #70c77a, #20aa95);
-}
-
-.hour-labels {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 7px;
-  color: #82958f;
-  font-size: 10px;
-}
-
-.admin-moderation {
-  margin-top: 18px;
-}
-
 .admin-section-heading h2 {
   margin-bottom: 0;
 }
@@ -2855,24 +2693,6 @@ button.driver-stat:hover,
 .admin-section-heading h2 span {
   color: #82958f;
   font-size: 13px;
-}
-
-.moderation-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 13px 0;
-  border-top: 1px solid #e8f0ed;
-}
-
-.moderation-row div {
-  display: grid;
-  gap: 5px;
-}
-
-.moderation-row small {
-  color: #82958f;
 }
 
 .moderation-delete,
@@ -2886,11 +2706,6 @@ button.driver-stat:hover,
   cursor: pointer;
 }
 
-.admin-support-settings {
-  margin-top: 16px;
-}
-
-.admin-support-settings label,
 .account-form label,
 .profile-form label {
   display: grid;
@@ -2900,7 +2715,6 @@ button.driver-stat:hover,
   font-weight: 700;
 }
 
-.admin-support-settings textarea,
 .news-admin-form input,
 .news-admin-form select,
 .news-admin-form textarea,
@@ -3287,10 +3101,6 @@ button.driver-stat:hover,
   background: #76dbb8;
 }
 
-.app-shell[data-theme="dark"] .admin-metrics article,
-.app-shell[data-theme="dark"] .admin-chart,
-.app-shell[data-theme="dark"] .admin-moderation,
-.app-shell[data-theme="dark"] .admin-support-settings,
 .app-shell[data-theme="dark"] .admin-news-manager,
 .app-shell[data-theme="dark"] .profile-form,
 .app-shell[data-theme="dark"] .history-card,
@@ -3299,16 +3109,12 @@ button.driver-stat:hover,
   background: #192824;
 }
 
-.app-shell[data-theme="dark"] .section-title h1,
 .app-shell[data-theme="dark"] .history-page h1,
 .app-shell[data-theme="dark"] .profile-page h1,
-.app-shell[data-theme="dark"] .reviews-page h1,
-.app-shell[data-theme="dark"] .admin-chart h2,
-.app-shell[data-theme="dark"] .admin-moderation h2 {
+.app-shell[data-theme="dark"] .reviews-page h1 {
   color: #e3f3ed;
 }
 
-.app-shell[data-theme="dark"] .admin-metrics strong,
 .app-shell[data-theme="dark"] .history-card span,
 .app-shell[data-theme="dark"] .review-card-heading .review-rating {
   color: #65cfb3;
@@ -3329,7 +3135,6 @@ button.driver-stat:hover,
 
 .app-shell[data-theme="dark"] .account-form label,
 .app-shell[data-theme="dark"] .profile-form label,
-.app-shell[data-theme="dark"] .admin-support-settings label,
 .app-shell[data-theme="dark"] .review-form label {
   color: #b7d8cc;
 }
@@ -3378,7 +3183,6 @@ button.driver-stat:hover,
   color: #b7d8cc;
 }
 
-.app-shell[data-theme="dark"] .admin-support-settings textarea,
 .app-shell[data-theme="dark"] .news-admin-form input,
 .app-shell[data-theme="dark"] .news-admin-form select,
 .app-shell[data-theme="dark"] .news-admin-form textarea,
@@ -3392,21 +3196,11 @@ button.driver-stat:hover,
   background: #14221f;
 }
 
-.app-shell[data-theme="dark"] .moderation-row {
-  border-color: #2a403b;
-}
-
 .app-shell[data-theme="dark"] .moderation-delete,
 .app-shell[data-theme="dark"] .sign-out-button {
   border-color: #683b38;
   color: #ffaaa5;
   background: #352522;
-}
-
-.app-shell[data-theme="dark"] .chart-months,
-.app-shell[data-theme="dark"] .chart-columns,
-.app-shell[data-theme="dark"] .hour-chart {
-  border-color: #38524a;
 }
 
 @media (max-width: 900px) {
@@ -3416,36 +3210,18 @@ button.driver-stat:hover,
     right: 20px;
   }
 
-  .admin-metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @media (max-width: 640px) {
-  .admin-dashboard,
   .history-page,
-  .profile-page,
-  .reviews-page {
+.profile-page,
+.reviews-page {
     padding-top: 22px;
   }
 
-  .admin-chart-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .admin-hour-chart {
-    grid-column: auto;
-  }
-
-  .section-title {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .section-title h1,
-  .history-page h1,
-  .profile-page h1,
-  .reviews-page h1 {
+.history-page h1,
+.profile-page h1,
+.reviews-page h1 {
     font-size: 26px;
   }
 
@@ -3455,7 +3231,6 @@ button.driver-stat:hover,
     align-items: flex-start;
   }
 }
-
 
 /* Auth: choice of login/register and method */
 .auth-choice {
@@ -3842,4 +3617,48 @@ button.driver-stat:hover,
 
 .app-shell[data-theme="dark"] .end-dot {
   box-shadow: 0 0 0 5px #3a3420;
+}
+
+/* Баннер режима «Войти как» (администратор открыл чужой аккаунт) */
+.impersonation-banner {
+  position: sticky;
+  z-index: 40;
+  top: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 14px;
+  padding: 10px 16px;
+  color: #5b3b00;
+  background: #ffe8a8;
+  font-size: 14px;
+}
+
+.impersonation-banner button {
+  border: 0;
+  border-radius: 10px;
+  padding: 7px 12px;
+  color: white;
+  background: #8a5a00;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Сообщение о блокировке аккаунта */
+.ban-notice {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ban-notice button {
+  border: 0;
+  color: inherit;
+  background: none;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
 }

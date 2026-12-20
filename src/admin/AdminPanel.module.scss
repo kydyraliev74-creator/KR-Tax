@@ -1,0 +1,819 @@
+// Стили админ-панели KR Taxi (CSS-модуль: имена классов локальные и не конфликтуют с App.css).
+
+$brand: #138a6a;
+$brand-text: #207d69;
+$ink: #244e44;
+$text: #31574e;
+$muted: #82958f;
+$label: #5f7870;
+$line: #e0ede8;
+$line-soft: #e8f0ed;
+$input-line: #dce8e5;
+$input-bg: #fbfdfc;
+$soft: #eef7f3;
+$chip: #e3f3ed;
+$danger: #b34e46;
+$c1: #24b49c;
+$c2: #75c879;
+$c3: #698ee8;
+
+$d-card: #192824;
+$d-line: #2a403b;
+$d-input-line: #38524a;
+$d-input-bg: #14221f;
+$d-soft: #203630;
+$d-ink: #e3f3ed;
+$d-label: #b7d8cc;
+$d-muted: #9fb8ae;
+$d-accent: #76dbb8;
+
+@mixin dark {
+  :global(.app-shell[data-theme='dark']) & {
+    @content;
+  }
+}
+
+@mixin card {
+  border: 1px solid $line;
+  border-radius: 18px;
+  padding: 20px;
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: 0 8px 26px rgba(34, 88, 72, 0.05);
+
+  @include dark {
+    border-color: $d-line;
+    background: $d-card;
+    box-shadow: none;
+  }
+}
+
+@mixin field {
+  border: 1px solid $input-line;
+  border-radius: 10px;
+  color: #23483f;
+  background: $input-bg;
+  font: inherit;
+
+  @include dark {
+    border-color: $d-input-line;
+    color: #e1eee9;
+    background: $d-input-bg;
+  }
+}
+
+@mixin button-base {
+  border-radius: 10px;
+  padding: 9px 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s, opacity 0.15s;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+}
+
+/* ---------- Каркас ---------- */
+.panel {
+  padding: 32px 0 48px;
+
+  @media (max-width: 640px) {
+    padding-top: 22px;
+  }
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+
+  @media (max-width: 640px) {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+.eyebrow {
+  margin: 0 0 6px;
+  color: $brand-text;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+
+  @include dark {
+    color: $d-accent;
+  }
+}
+
+.title {
+  margin: 0;
+  color: $ink;
+  font-size: 32px;
+
+  @media (max-width: 640px) {
+    font-size: 26px;
+  }
+
+  @include dark {
+    color: $d-ink;
+  }
+}
+
+.note {
+  color: $muted;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.error,
+.success {
+  margin: 14px 0 0;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.error {
+  color: $danger;
+  background: #fff3f2;
+
+  @include dark {
+    color: #ffaaa5;
+    background: #352522;
+  }
+}
+
+.success {
+  color: $brand-text;
+  background: $soft;
+
+  @include dark {
+    color: $d-accent;
+    background: $d-soft;
+  }
+}
+
+/* ---------- Вкладки ---------- */
+.tabs {
+  display: flex;
+  gap: 6px;
+  margin: 22px 0 4px;
+  padding: 5px;
+  overflow-x: auto;
+  border: 1px solid $line;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.82);
+  scrollbar-width: thin;
+
+  @include dark {
+    border-color: $d-line;
+    background: $d-card;
+  }
+}
+
+.tab {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  border-radius: 10px;
+  padding: 9px 14px;
+  color: $label;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+
+  &:hover {
+    color: $brand-text;
+    background: $soft;
+  }
+
+  @include dark {
+    color: $d-label;
+
+    &:hover {
+      color: $d-ink;
+      background: $d-soft;
+    }
+  }
+}
+
+.tabActive {
+  &,
+  &:hover {
+    color: #fff;
+    background: $brand;
+  }
+
+  @include dark {
+    &,
+    &:hover {
+      color: #10251c;
+      background: $d-accent;
+    }
+  }
+}
+
+.counter {
+  min-width: 20px;
+  border-radius: 999px;
+  padding: 1px 6px;
+  color: $brand-text;
+  background: $chip;
+  font-size: 11px;
+  text-align: center;
+
+  .tabActive & {
+    color: $brand;
+    background: #fff;
+  }
+
+  @include dark {
+    color: $d-accent;
+    background: $d-soft;
+  }
+}
+
+/* ---------- Показатели ---------- */
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 18px 0;
+
+  @media (max-width: 900px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.metric {
+  @include card;
+  display: grid;
+  gap: 7px;
+
+  span,
+  small {
+    color: $muted;
+    font-size: 12px;
+  }
+
+  strong {
+    color: $brand-text;
+    font-size: 30px;
+
+    @include dark {
+      color: #65cfb3;
+    }
+  }
+}
+
+.metricText {
+  font-size: 22px !important;
+}
+
+/* ---------- Графики ---------- */
+.chartGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.card {
+  @include card;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.cardTitle {
+  margin: 0 0 20px;
+  color: $ink;
+  font-size: 17px;
+
+  @include dark {
+    color: $d-ink;
+  }
+}
+
+.bars {
+  height: 170px;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-around;
+  gap: 10px;
+  border-bottom: 1px solid $line;
+
+  @include dark {
+    border-color: $d-input-line;
+  }
+}
+
+.barsColumn {
+  min-width: 0;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 6px;
+  color: $muted;
+  font-size: 11px;
+
+  strong {
+    color: #397366;
+
+    @include dark {
+      color: $d-accent;
+    }
+  }
+}
+
+.barsGroup {
+  width: 100%;
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4px;
+
+  span {
+    width: 12px;
+    border-radius: 5px 5px 0 0;
+    background: $c1;
+    transition: height 0.3s ease;
+  }
+}
+
+.barWide {
+  width: min(26px, 70%) !important;
+}
+
+.bar2 {
+  background: $c2 !important;
+}
+
+.bar3 {
+  background: $c3 !important;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin: 14px 0 0;
+  color: $muted;
+  font-size: 11px;
+
+  span::before {
+    width: 8px;
+    height: 8px;
+    display: inline-block;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: $c1;
+    content: '';
+  }
+
+  span:nth-child(2)::before {
+    background: $c2;
+  }
+
+  span:nth-child(3)::before {
+    background: $c3;
+  }
+}
+
+.hours {
+  height: 120px;
+  display: flex;
+  align-items: stretch;
+  gap: 5px;
+  border-bottom: 1px solid $line;
+
+  @include dark {
+    border-color: $d-input-line;
+  }
+
+  div {
+    display: flex;
+    flex: 1;
+    align-items: flex-end;
+    min-width: 2px;
+  }
+
+  span {
+    width: 100%;
+    border-radius: 4px 4px 0 0;
+    background: linear-gradient(180deg, #70c77a, #20aa95);
+  }
+}
+
+.hourLabels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 7px;
+  color: $muted;
+  font-size: 10px;
+}
+
+.rank {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: rank;
+
+  li {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 10px 8px 34px;
+    overflow: hidden;
+    border-radius: 10px;
+    color: $text;
+    background: #f4f9f7;
+    font-size: 13px;
+    counter-increment: rank;
+
+    @include dark {
+      color: $d-ink;
+      background: $d-input-bg;
+    }
+
+    &::before {
+      position: absolute;
+      left: 12px;
+      color: $muted;
+      font-weight: 800;
+      content: counter(rank);
+    }
+  }
+
+  span,
+  b {
+    position: relative;
+    z-index: 1;
+  }
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  i {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: rgba(36, 180, 156, 0.14);
+  }
+}
+
+/* ---------- Списки ---------- */
+.section {
+  @include card;
+  margin-top: 18px;
+}
+
+.sectionHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  .cardTitle {
+    margin: 0;
+  }
+}
+
+.count {
+  margin-left: 6px;
+  color: $muted;
+  font-size: 13px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0 6px;
+}
+
+.search {
+  @include field;
+  min-width: 220px;
+  flex: 1;
+  padding: 10px 12px;
+
+  @media (max-width: 640px) {
+    min-width: 0;
+    width: 100%;
+  }
+}
+
+.select {
+  @include field;
+  padding: 9px 10px;
+  font-size: 13px;
+}
+
+.segmented {
+  @include field;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 3px;
+}
+
+.segment {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 8px;
+  padding: 7px 10px;
+  color: $label;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+
+  @include dark {
+    color: $d-label;
+  }
+}
+
+.segmentActive {
+  color: #10251c;
+  background: #d8f1e7;
+
+  @include dark {
+    color: #10251c;
+    background: $d-accent;
+  }
+}
+
+.ghostButton {
+  @include button-base;
+  border: 1px solid #cfe3dc;
+  color: $brand-text;
+  background: #fff;
+
+  &:hover:not(:disabled) {
+    background: $soft;
+  }
+
+  @include dark {
+    border-color: $d-input-line;
+    color: $d-accent;
+    background: $d-input-bg;
+  }
+}
+
+.dangerButton {
+  @include button-base;
+  border: 1px solid #f0c9c6;
+  color: $danger;
+  background: #fff8f7;
+
+  @include dark {
+    border-color: #683b38;
+    color: #ffaaa5;
+    background: #352522;
+  }
+}
+
+.primaryButton {
+  @include button-base;
+  border: 0;
+  padding: 11px 18px;
+  color: #fff;
+  background: $brand;
+  font-size: 14px;
+
+  &:hover:not(:disabled) {
+    background: #0f7459;
+  }
+
+  @include dark {
+    color: #10251c;
+    background: $d-accent;
+  }
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 0;
+  border-top: 1px solid $line-soft;
+
+  @include dark {
+    border-color: $d-line;
+  }
+
+  @media (max-width: 640px) {
+    flex-wrap: wrap;
+  }
+}
+
+.rowMain {
+  min-width: 0;
+  display: grid;
+  flex: 1;
+  gap: 5px;
+
+  strong {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    color: $ink;
+
+    @include dark {
+      color: $d-ink;
+    }
+  }
+
+  small {
+    color: $muted;
+    overflow-wrap: anywhere;
+
+    @include dark {
+      color: $d-muted;
+    }
+  }
+
+  a {
+    color: inherit;
+  }
+}
+
+.rowActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+
+  @media (max-width: 640px) {
+    width: 100%;
+  }
+}
+
+.thumb,
+.avatar {
+  width: 56px;
+  height: 42px;
+  flex: 0 0 auto;
+  border-radius: 10px;
+  background: $line-soft;
+  object-fit: cover;
+
+  @include dark {
+    color: $d-accent;
+    background: $d-soft;
+  }
+}
+
+.avatar {
+  width: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: $brand-text;
+  font-weight: 800;
+}
+
+.badge {
+  border-radius: 999px;
+  padding: 2px 8px;
+  color: $brand-text;
+  background: $chip;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+
+  @include dark {
+    color: $d-accent;
+    background: $d-soft;
+  }
+}
+
+.badgeMuted {
+  color: #6f817b;
+  background: #eef2f1;
+
+  @include dark {
+    color: $d-muted;
+    background: #22302d;
+  }
+}
+
+.badgeBlue {
+  color: #2d5bb8;
+  background: #e5edfc;
+
+  @include dark {
+    color: #a8c1ff;
+    background: #1f2b45;
+  }
+}
+
+.badgeYellow {
+  color: #8a5a00;
+  background: #fff1cc;
+
+  @include dark {
+    color: #ffd18b;
+    background: #49391e;
+  }
+}
+
+.badgeRed {
+  color: $danger;
+  background: #fdeceb;
+
+  @include dark {
+    color: #ffaaa5;
+    background: #352522;
+  }
+}
+
+.stars {
+  color: #f0a500;
+  letter-spacing: 1px;
+}
+
+.ratingBig {
+  color: #f0a500;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.reviewText {
+  margin: 4px 0 0;
+  color: #3d5c54;
+  font-size: 14px;
+  line-height: 1.5;
+
+  @include dark {
+    color: #c4ddd3;
+  }
+}
+
+.empty {
+  margin: 0;
+  padding: 18px 0 4px;
+  color: $muted;
+  font-size: 13px;
+}
+
+/* ---------- Настройки ---------- */
+.settings {
+  @include card;
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.label {
+  display: grid;
+  gap: 7px;
+  color: $label;
+  font-size: 13px;
+  font-weight: 700;
+
+  @include dark {
+    color: $d-label;
+  }
+}
+
+.textarea {
+  @include field;
+  width: 100%;
+  padding: 11px 12px;
+  resize: vertical;
+}
+
+.newsWrap {
+  margin-top: 2px;
+}

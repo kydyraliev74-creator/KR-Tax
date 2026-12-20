@@ -1,0 +1,48 @@
+// Плашка с ID пользователя в профиле: только отображение, без поля ввода.
+
+.idCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px dashed #bcd9cf;
+  border-radius: 12px;
+  padding: 10px 14px;
+  background: #f4faf7;
+
+  :global(.app-shell[data-theme='dark']) & {
+    border-color: #38524a;
+    background: #14221f;
+  }
+}
+
+.label {
+  display: grid;
+  gap: 2px;
+  color: #5f7870;
+  font-size: 13px;
+  font-weight: 700;
+
+  small {
+    color: #8a9c96;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  :global(.app-shell[data-theme='dark']) & {
+    color: #b7d8cc;
+  }
+}
+
+.value {
+  color: #138a6a;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  user-select: all;
+
+  :global(.app-shell[data-theme='dark']) & {
+    color: #76dbb8;
+  }
+}

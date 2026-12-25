@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import PhotoSourcePicker from '../../shared/ui/PhotoSourcePicker.jsx'
+import { getLocale, t } from '../../shared/i18n/i18n.js'
 
 function compareNews(first, second) {
   const trendingDifference = Number(Boolean(second.isTrending)) - Number(Boolean(first.isTrending))
@@ -13,6 +15,12 @@ function getNewsUrl(value) {
   } catch {
     return ''
   }
+}
+
+// «2026-11-12» → «12 ноября 2026».
+function formatNewsDate(value) {
+  const date = new Date(`${value}T12:00:00`)
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(getLocale(), { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
 function NewsFeed({ items, error }) {
@@ -37,10 +45,10 @@ function NewsFeed({ items, error }) {
     <section className="news-section" aria-labelledby="news-title">
       <header className="news-section-header">
         <div>
-          <p className="eyebrow">Кыргызстан и мир</p>
-          <h2 id="news-title">Самые обсуждаемые новости</h2>
+          <p className="eyebrow">{t('Кыргызстан и мир')}</p>
+          <h2 id="news-title">{t('Самые обсуждаемые новости')}</h2>
         </div>
-        <div className="news-filters" role="group" aria-label="Фильтр новостей">
+        <div className="news-filters" role="group" aria-label={t('Фильтр новостей')}>
           {[
             { value: 'all', label: 'Все' },
             { value: 'kg', label: 'Кыргызстан' },
@@ -53,7 +61,7 @@ function NewsFeed({ items, error }) {
               aria-pressed={filter === option.value}
               onClick={() => setFilter(option.value)}
             >
-              {option.label}
+              {t(option.label)}
             </button>
           ))}
         </div>
@@ -61,31 +69,34 @@ function NewsFeed({ items, error }) {
 
       {error && <p className="form-error" role="alert">{error}</p>}
       {visibleItems.length ? (
-        <div className="news-grid">
+        <div className="news-feed">
           {visibleItems.map((item) => {
             const url = getNewsUrl(item.url)
             return (
-              <article className="news-card" key={item.id}>
-                {item.image && <img className="news-card-image" src={item.image} alt={item.title} loading="lazy" />}
-                <div className="news-card-meta">
-                  <span>{item.region === 'kg' ? 'Кыргызстан' : 'Мир'}</span>
-                  {item.isTrending && <span className="news-trending">В тренде</span>}
-                  {item.publishedAt && <time dateTime={item.publishedAt}>{item.publishedAt}</time>}
+              <article className="news-item" key={item.id}>
+                {item.image && <img className="news-item-image" src={item.image} alt={item.title} loading="lazy" />}
+                <div className="news-item-body">
+                  <div className="news-item-meta">
+                    <span>{item.region === 'kg' ? t('Кыргызстан') : t('Мир')}</span>
+                    {item.isTrending && <span className="news-trending">{t('В тренде')}</span>}
+                    {item.demo && <span className="news-demo">{t('Демо')}</span>}
+                    {item.publishedAt && <time dateTime={item.publishedAt}>{formatNewsDate(item.publishedAt)}</time>}
+                  </div>
+                  <h3>{url ? <a href={url} target="_blank" rel="noreferrer">{item.title}</a> : item.title}</h3>
+                  {item.summary && <p>{item.summary}</p>}
+                  {item.source && <span className="news-source">{item.source}</span>}
                 </div>
-                <h3>{url ? <a href={url} target="_blank" rel="noreferrer">{item.title}</a> : item.title}</h3>
-                {item.summary && <p>{item.summary}</p>}
-                {item.source && <span className="news-source">{item.source}</span>}
               </article>
             )
           })}
         </div>
       ) : (
         <div className="news-empty">
-          <h3>{error ? 'Не удалось загрузить новости' : 'Пока нет новостей'}</h3>
-          <p>{error ? 'Попробуйте обновить страницу позже.' : 'Администратор добавит новости в панели управления.'}</p>
+          <h3>{error ? t('Не удалось загрузить новости') : t('Пока нет новостей')}</h3>
+          <p>{error ? t('Попробуйте обновить страницу позже.') : t('Администратор добавит новости в панели управления.')}</p>
         </div>
       )}
-      <p className="news-editorial-note">Подборку новостей формирует администрация KR Taxi.</p>
+      <p className="news-editorial-note">{t('Подборку новостей формирует администрация KR Taxi.')}</p>
     </section>
   )
 }
@@ -175,10 +186,12 @@ function NewsManagement({ items, today, onSave, onDelete, compressPhoto }) {
         <label>Краткое описание
           <textarea name="summary" rows="2" maxLength="400" defaultValue={editingNews?.summary || ''} placeholder="Коротко о главном" />
         </label>
-        <label className="photo-upload-label">Фотография новости
-          <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePhotoChange} disabled={photoProcessing || saving} />
-          <span className="photo-hint">Обязательно · JPG, PNG или WebP · до 10 МБ</span>
-        </label>
+        <PhotoSourcePicker
+          label="Фотография новости"
+          hint="Обязательно · JPG, PNG или WebP · до 10 МБ"
+          disabled={photoProcessing || saving}
+          onChange={handlePhotoChange}
+        />
         {image && (
           <div className="news-image-preview">
             <img src={image} alt="Предпросмотр фотографии новости" />
@@ -228,7 +241,7 @@ function NewsManagement({ items, today, onSave, onDelete, compressPhoto }) {
           <article className="news-admin-item" key={item.id}>
             <div>
               <strong>{item.title}</strong>
-              <small>{item.region === 'kg' ? 'Кыргызстан' : 'Мир'} · {item.publishedAt} · {item.source}</small>
+              <small>{item.region === 'kg' ? t('Кыргызстан') : t('Мир')} · {item.publishedAt} · {item.source}</small>
             </div>
             <div>
               <button type="button" className="news-admin-edit" onClick={() => {

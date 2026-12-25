@@ -1,21 +1,68 @@
-// Элементы окна входа: ссылки под кнопкой и поле пароля.
+// Элементы страницы входа: «или», кнопка Gmail, ссылки и поле пароля.
 
-$brand: #138a6a;
-$muted: #64786f;
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 2px 0;
+  color: var(--ink-3);
+  font-size: 13px;
+  font-weight: 500;
 
-@mixin dark {
-  :global(.app-shell[data-theme='dark']) & {
-    @content;
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--line-strong);
   }
 }
 
-.links {
+.google {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 6px 10px;
-  margin-top: 4px;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 14px;
+  color: var(--ink);
+  background: var(--surface);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s, transform 0.25s var(--ease-spring), box-shadow 0.2s;
+
+  &:hover:not(:disabled) {
+    border-color: var(--ink-3);
+    box-shadow: var(--shadow-md);
+    transform: translateY(-1px);
+  }
+
+  &:disabled {
+    cursor: wait;
+    opacity: 0.6;
+  }
+}
+
+// Ссылка «Зарегистрироваться / Уже есть аккаунт?».
+.switch {
+  justify-self: center;
+  border: 0;
+  padding: 6px 0;
+  color: var(--brand);
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
 }
 
 .link,
@@ -25,11 +72,11 @@ $muted: #64786f;
   gap: 6px;
   border: 0;
   padding: 4px 2px;
-  color: $brand;
+  color: var(--brand);
   background: none;
   font: inherit;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 
   &:hover:not(:disabled) {
@@ -40,25 +87,12 @@ $muted: #64786f;
     cursor: wait;
     opacity: 0.6;
   }
-
-  @include dark {
-    color: #76dbb8;
-  }
 }
 
 .forgot {
   justify-self: start;
-  color: $muted;
+  color: var(--ink-3);
   font-size: 13px;
-  font-weight: 600;
-
-  @include dark {
-    color: #9fb5ad;
-  }
-}
-
-.separator {
-  color: #b5c4bf;
 }
 
 .passwordWrap {
@@ -66,7 +100,7 @@ $muted: #64786f;
   display: block;
 
   input {
-    padding-right: 86px !important;
+    padding-right: 50px !important;
   }
 }
 
@@ -74,22 +108,20 @@ $muted: #64786f;
   position: absolute;
   top: 50%;
   right: 6px;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
   border: 0;
-  border-radius: 8px;
-  padding: 6px 8px;
-  color: $brand;
+  border-radius: 10px;
+  padding: 0;
+  color: var(--ink-2);
   background: transparent;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 700;
   cursor: pointer;
   transform: translateY(-50%);
 
   &:hover {
-    background: rgba(19, 138, 106, 0.08);
-  }
-
-  @include dark {
-    color: #76dbb8;
+    color: var(--ink);
+    background: var(--surface-3);
   }
 }

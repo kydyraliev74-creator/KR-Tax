@@ -3,7 +3,9 @@ service firebase.storage {
   match /b/{bucket}/o {
     function isAdmin() {
       return request.auth != null
-        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'admin';
+        && ((firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'admin')
+          || (firestore.exists(/databases/(default)/documents/admin/$(request.auth.uid))
+            && firestore.get(/databases/(default)/documents/admin/$(request.auth.uid)).data.role == 'admin'));
     }
 
     match /adPhotos/{userId}/{allPaths=**} {

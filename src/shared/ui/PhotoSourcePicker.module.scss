@@ -1,0 +1,67 @@
+.options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 8px 10px;
+  color: var(--ink);
+  background: var(--surface);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 200ms, background 200ms, color 200ms, transform 200ms;
+
+  svg {
+    flex: none;
+    color: var(--brand);
+  }
+
+  &:hover {
+    border-color: var(--brand);
+    background: var(--surface-2);
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+
+  &:focus-within {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  &[data-disabled] {
+    opacity: 0.5;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+}
+
+// Скрываем сам input, но оставляем его доступным для клавиатуры.
+.input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  opacity: 0;
+}
+
+@media (max-width: 380px) {
+  .option {
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+  }
+}

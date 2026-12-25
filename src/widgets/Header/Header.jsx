@@ -1,140 +1,72 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense } from 'react'
 import taxiEmblem from '../../assets/components/svg/taxi-emblem.svg'
-import { getNavTabs } from '../../navigation.js'
+import Icon from '../../assets/components/svg/Icons.jsx'
+import { getNavTabs } from '../../app/router/navigation.js'
+import { TABS, isListingTab } from '../../app/router/routes.js'
+import AccountMenu from './AccountMenu.jsx'
+import NavTabs from './NavTabs.jsx'
+import ThemeToggle from './ThemeToggle.jsx'
+import { useScrollDirection } from '../../hooks/useScrollDirection.js'
+import styles from './Header.module.scss'
+import { t } from '../../shared/i18n/i18n.js'
+import { placeName } from '../../shared/i18n/places.js'
+import LanguageSwitcher from '../../shared/ui/LanguageSwitcher.jsx'
 
 const DestinationMap = lazy(() => import('../DestinationMap/DestinationMap.jsx'))
 
-const LISTING_TABS = ['Сегодня', 'По дате', 'Мои Обьявления']
-
+// Шапка сайта: логотип, разделы, «Куда ехать?» (карта), тема и аккаунт.
 function Header({
-  activeTab,
-  onTabChange,
-  locations,
-  ads,
-  selectedOblast,
-  selectedDistrict,
-  selectedSettlement,
-  onOblastChange,
-  onDistrictChange,
-  onSettlementChange,
-  onClearDestination,
-  theme,
-  onThemeToggle,
-  role,
-  user,
-  onAccountClick,
+  activeTab, onTabChange, locations, ads,
+  selectedOblast, selectedDistrict, selectedSettlement,
+  onOblastChange, onDistrictChange, onSettlementChange, onClearDestination,
+  mapOpen, onMapOpenChange,
+  theme, onThemeToggle, role, user, onAccountClick, onSignOut,
 }) {
-  const [destinationOpen, setDestinationOpen] = useState(false)
-  const [settingsOpen, setSettingsOpen] = useState(false)
-  const settingsRef = useRef(null)
+  const { scrolled, dockHidden } = useScrollDirection()
   const hasDestination = Boolean(selectedOblast || selectedDistrict || selectedSettlement)
-
-  useEffect(() => {
-    function handleOutsideClick(event) {
-      if (!settingsRef.current?.contains(event.target)) setSettingsOpen(false)
-    }
-
-    function handleEscape(event) {
-      if (event.key === 'Escape') setSettingsOpen(false)
-    }
-
-    document.addEventListener('pointerdown', handleOutsideClick)
-    document.addEventListener('keydown', handleEscape)
-    return () => {
-      document.removeEventListener('pointerdown', handleOutsideClick)
-      document.removeEventListener('keydown', handleEscape)
-    }
-  }, [])
+  const destinationLabel = placeName(selectedSettlement)
+    || placeName(selectedDistrict)?.replace(/ (район|району|District)$/, '')
+    || placeName(selectedOblast)?.replace(/ (область|облусу|Region)$/, '')
 
   return (
-    <header className="header">
-      <button type="button" className="brand" onClick={() => onTabChange('Сегодня')} aria-label="На главную">
-        <img className="brand-mark" src={taxiEmblem} alt="" />
-        <span>KR Taxi</span>
-      </button>
+    <header className={styles.header} data-scrolled={scrolled} data-dock-hidden={dockHidden}>
+      <div className={styles.inner}>
+        <button type="button" className={styles.brand} onClick={() => onTabChange(TABS.today)} aria-label={t('KR Taxi — на главную')}>
+          <img className={styles.brandMark} src={taxiEmblem} alt="" />
+          <span className={styles.brandText}>
+            <strong>KR Taxi</strong>
+            <small>{t('поездки по Кыргызстану')}</small>
+          </span>
+        </button>
 
-      <nav className="nav-tabs" aria-label="Основная навигация">
-        {getNavTabs(role, Boolean(user)).map((tab) => (
+        <NavTabs tabs={getNavTabs(role, Boolean(user))} activeTab={activeTab} onTabChange={onTabChange} />
+
+        <div className={styles.actions}>
           <button
             type="button"
-            key={tab}
-            className={activeTab === tab ? 'nav-tab active' : 'nav-tab'}
-            onClick={() => {
-              setDestinationOpen(false)
-              onTabChange(tab)
-            }}
+            className={styles.routeButton}
+            data-active={hasDestination}
+            onClick={() => onMapOpenChange(true)}
+            aria-expanded={mapOpen}
+            aria-label={hasDestination ? t('Куда ехать: {place}. Изменить на карте', { place: destinationLabel }) : t('Куда ехать? Выбрать на карте')}
           >
-            {tab}
+            <Icon name="map" size={18} />
+            <span>{hasDestination ? destinationLabel : t('Куда ехать?')}</span>
           </button>
-        ))}
-        <button
-          type="button"
-          className={destinationOpen || hasDestination ? 'nav-tab active' : 'nav-tab'}
-          onClick={() => setDestinationOpen(true)}
-          aria-expanded={destinationOpen}
-        >
-          Куда Ехать? <span className="chevron" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M2 3.5 5 6.5 8 3.5" /></svg></span>
-        </button>
-      </nav>
-
-      <div className="settings-wrap" ref={settingsRef}>
-        <button
-          type="button"
-          className="settings-toggle"
-          onClick={() => setSettingsOpen((open) => !open)}
-          aria-label="Настройки"
-          aria-expanded={settingsOpen}
-          aria-controls="settings-menu"
-        >
-          <svg aria-hidden="true" viewBox="0 0 24 24">
-            <path d="M4 6h16M4 12h16M4 18h16" />
-          </svg>
-        </button>
-        {settingsOpen && (
-          <section className="settings-menu" id="settings-menu" aria-label="Настройки">
-            <button type="button" onClick={() => {
-              setSettingsOpen(false)
-              if (user) onTabChange('Профиль')
-              else onAccountClick()
-            }}>Аккаунт и данные</button>
-            <button type="button" onClick={() => {
-              setSettingsOpen(false)
-              if (user) onTabChange('Ваши отзывы')
-              else onAccountClick()
-            }}>Ваши оставленные отзывы</button>
-            <div className="settings-style">
-              <span>Стиль сайта</span>
-              <div role="group" aria-label="Стиль сайта">
-                <button
-                  type="button"
-                  aria-pressed={theme === 'light'}
-                  className={theme === 'light' ? 'active' : ''}
-                  onClick={() => {
-                    if (theme !== 'light') onThemeToggle()
-                  }}
-                >Светлый</button>
-                <button
-                  type="button"
-                  aria-pressed={theme === 'dark'}
-                  className={theme === 'dark' ? 'active' : ''}
-                  onClick={() => {
-                    if (theme !== 'dark') onThemeToggle()
-                  }}
-                >Тёмный</button>
-              </div>
-            </div>
-          </section>
-        )}
+          <LanguageSwitcher />
+          <ThemeToggle theme={theme} onToggle={onThemeToggle} />
+          <AccountMenu user={user} onTabChange={onTabChange} onLogin={onAccountClick} onSignOut={onSignOut} />
+        </div>
       </div>
 
-      {destinationOpen && (
+      {mapOpen && (
         <Suspense fallback={null}>
           <DestinationMap
-            open={destinationOpen}
-            onClose={() => setDestinationOpen(false)}
+            open={mapOpen}
+            onClose={() => onMapOpenChange(false)}
             onShowResults={() => {
-              setDestinationOpen(false)
-              if (!LISTING_TABS.includes(activeTab)) onTabChange('По дате')
+              onMapOpenChange(false)
+              if (!isListingTab(activeTab) || activeTab === TABS.today) onTabChange(TABS.byDate)
             }}
             theme={theme}
             locations={locations}

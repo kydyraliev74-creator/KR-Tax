@@ -2,6 +2,7 @@
 // а правила Firestore (функция isBanned) запрещают заблокированному любые действия на сайте.
 // ban = { permanent: boolean, until: Timestamp | null, reason: string, by: uid, at: Timestamp }
 import { Timestamp, serverTimestamp } from 'firebase/firestore'
+import { getLocale, t } from '../shared/i18n/i18n.js'
 
 const HOUR = 60 * 60 * 1000
 export const BAN_OPTIONS = [
@@ -44,7 +45,10 @@ export function getActiveBan(profile) {
 
 export function describeBan(ban) {
   const term = ban.permanent
-    ? 'навсегда'
-    : `до ${ban.until.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`
-  return `Аккаунт заблокирован администратором ${term}.${ban.reason ? ` Причина: ${ban.reason}` : ''}`
+    ? t('навсегда')
+    : t('до {date}', { date: ban.until.toLocaleString(getLocale(), { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) })
+  return [
+    t('Аккаунт заблокирован администратором {term}.', { term }),
+    ban.reason ? t('Причина: {reason}', { reason: ban.reason }) : '',
+  ].filter(Boolean).join(' ')
 }

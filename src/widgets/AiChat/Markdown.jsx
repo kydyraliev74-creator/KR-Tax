@@ -1,3 +1,4 @@
+import { TRIP_LINE } from './chatTokens.js'
 import styles from './AiChat.module.scss'
 
 // Простой и безопасный рендер Markdown из ответов ИИ: строим React-элементы,
@@ -33,13 +34,22 @@ function renderInline(text, keyPrefix) {
   })
 }
 
-function Markdown({ text }) {
+// renderTrip(id) — карточка поездки для строки [[trip:ID]] (или null, если такой поездки нет).
+function Markdown({ text, renderTrip }) {
   const lines = text.replace(/\r\n/g, '\n').split('\n')
   const blocks = []
   let index = 0
 
   while (index < lines.length) {
     const line = lines[index]
+
+    const trip = line.match(TRIP_LINE)
+    if (trip) {
+      const card = renderTrip?.(trip[1])
+      if (card) blocks.push(<div key={blocks.length} className={styles.tripSlot}>{card}</div>)
+      index += 1
+      continue
+    }
 
     if (line.trim().startsWith('```')) {
       const code = []
@@ -82,7 +92,7 @@ function Markdown({ text }) {
     }
 
     const paragraph = []
-    while (index < lines.length && lines[index].trim() && !/^\s*([-*•]|\d+[.)])\s+/.test(lines[index]) && !lines[index].trim().startsWith('```') && !/^#{1,4}\s/.test(lines[index])) {
+    while (index < lines.length && lines[index].trim() && !TRIP_LINE.test(lines[index]) && !/^\s*([-*•]|\d+[.)])\s+/.test(lines[index]) && !lines[index].trim().startsWith('```') && !/^#{1,4}\s/.test(lines[index])) {
       paragraph.push(lines[index])
       index += 1
     }

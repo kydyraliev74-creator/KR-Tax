@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import oblastShapes from './kg-oblasts.json'
 import styles from './DestinationMap.module.scss'
+import { t } from '../../shared/i18n/i18n.js'
+import { placeName, shortPlaceName } from '../../shared/i18n/places.js'
+import { plural } from '../../shared/text.js'
 
 const OTHER = '__other__'
 const TILE = 256
@@ -520,7 +523,7 @@ function DestinationMap({
                   textAnchor="middle"
                   pointerEvents="none"
                 >
-                  {shape.shortName}
+                  {shortPlaceName(shape.name)}
                 </text>
               ))}
               {scene.districts.map((shape) => (
@@ -532,7 +535,7 @@ function DestinationMap({
                   textAnchor="middle"
                   pointerEvents="none"
                 >
-                  {shape.shortName}
+                  {shortPlaceName(shape.name)}
                 </text>
               ))}
 
@@ -543,46 +546,46 @@ function DestinationMap({
                   transform={`translate(${scene.centerPoint[0].toFixed(1)} ${scene.centerPoint[1].toFixed(1)})`}
                   onClick={onTap(selectCenter)}
                   role="button"
-                  aria-label={`Областной центр: ${center.city}`}
+                  aria-label={t('Областной центр: {city}', { city: placeName(center.city) })}
                 >
                   <circle className={styles.centerPulse} r="14" />
                   <circle className={styles.centerDot} r="7" />
-                  <text className={styles.centerLabel} y="-14" textAnchor="middle">★ {center.city}</text>
+                  <text className={styles.centerLabel} y="-14" textAnchor="middle">★ {placeName(center.city)}</text>
                 </g>
               )}
             </svg>
           </>
         )}
         <div className={styles.controls}>
-          <button type="button" onClick={() => zoomBy(2)} aria-label="Приблизить">+</button>
-          <button type="button" onClick={() => zoomBy(0.5)} aria-label="Отдалить">−</button>
-          <button type="button" onClick={recenter} aria-label="Вернуть к выбранному" title="Вернуть к выбранному">⌖</button>
+          <button type="button" onClick={() => zoomBy(2)} aria-label={t('Приблизить')}>+</button>
+          <button type="button" onClick={() => zoomBy(0.5)} aria-label={t('Отдалить')}>−</button>
+          <button type="button" onClick={recenter} aria-label={t('Вернуть к выбранному')} title={t('Вернуть к выбранному')}>⌖</button>
         </div>
-        <p className={styles.hint}>Перетаскивайте карту · колесо или два пальца — масштаб · нажмите на область, чтобы выбрать</p>
+        <p className={styles.hint}>{t('Перетаскивайте карту · колесо или два пальца — масштаб · нажмите на область, чтобы выбрать')}</p>
         <a className={styles.attribution} href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
-          © OpenStreetMap · границы: geoBoundaries
+          © OpenStreetMap · {t('границы')}: geoBoundaries
         </a>
       </div>
 
       <aside className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
-            <small>Выберите маршрут</small>
-            <h2 id="destination-map-title">Куда ехать?</h2>
+            <small>{t('Выберите маршрут')}</small>
+            <h2 id="destination-map-title">{t('Куда ехать?')}</h2>
           </div>
-          <button type="button" className={styles.close} onClick={onClose} aria-label="Закрыть карту">×</button>
+          <button type="button" className={styles.close} onClick={onClose} aria-label={t('Закрыть карту')}>×</button>
         </div>
 
         <div>
-          <p className={styles.groupTitle}>Область</p>
-          <div className={styles.chips} role="group" aria-label="Области Кыргызстана">
+          <p className={styles.groupTitle}>{t('Область')}</p>
+          <div className={styles.chips} role="group" aria-label={t('Области Кыргызстана')}>
             <button
               type="button"
               className={cx(styles.chip, !selectedOblast && styles.chipActive)}
               aria-pressed={!selectedOblast}
               onClick={() => onOblastChange('')}
             >
-              Вся страна <span>{ads.length}</span>
+              {t('Вся страна')} <span>{ads.length}</span>
             </button>
             {Object.keys(locations).map((oblast) => (
               <button
@@ -594,7 +597,7 @@ function DestinationMap({
                 onPointerEnter={() => setHovered(oblast)}
                 onPointerLeave={() => setHovered('')}
               >
-                {oblast.replace(' область', '')} <span>{counts.byOblast.get(oblast) || 0}</span>
+                {shortPlaceName(oblast)} <span>{counts.byOblast.get(oblast) || 0}</span>
               </button>
             ))}
             <button
@@ -603,7 +606,7 @@ function DestinationMap({
               aria-pressed={Boolean(customOblast)}
               onClick={() => onOblastChange(OTHER)}
             >
-              Другое…
+              {t('Другое…')}
             </button>
           </div>
         </div>
@@ -611,8 +614,8 @@ function DestinationMap({
         {customOblast && (
           <div className={styles.fields}>
             <label>
-              Своя область
-              <input value={selectedOblast === OTHER ? '' : selectedOblast} onChange={(event) => onOblastChange(event.target.value)} placeholder="Введите область" />
+              {t('Своя область')}
+              <input value={selectedOblast === OTHER ? '' : selectedOblast} onChange={(event) => onOblastChange(event.target.value)} placeholder={t('Введите область')} />
             </label>
           </div>
         )}
@@ -626,24 +629,24 @@ function DestinationMap({
           >
             <span className={styles.centerIcon} aria-hidden="true">★</span>
             <span className={styles.centerText}>
-              <small>Областной центр</small>
-              <strong>{center.city}</strong>
+              <small>{t('Областной центр')}</small>
+              <strong>{placeName(center.city)}</strong>
             </span>
-            <span className={styles.centerCount}>{centerCount} объявл.</span>
+            <span className={styles.centerCount}>{t('{count} объявл.', { count: centerCount })}</span>
           </button>
         )}
 
         {isKnownOblast && (
           <div className={styles.districtGroup}>
-            <p className={styles.groupTitle}>Районы · {selectedOblast} <b>{districts.length}</b></p>
-            <div className={styles.chips} role="group" aria-label={`Районы: ${selectedOblast}`}>
+            <p className={styles.groupTitle}>{t('Районы')} · {placeName(selectedOblast)} <b>{districts.length}</b></p>
+            <div className={styles.chips} role="group" aria-label={t('Районы: {oblast}', { oblast: placeName(selectedOblast) })}>
               <button
                 type="button"
                 className={cx(styles.chip, styles.chipSmall, !selectedDistrict && styles.chipActive)}
                 aria-pressed={!selectedDistrict}
                 onClick={() => onDistrictChange('')}
               >
-                Все районы
+                {t('Все районы')}
               </button>
               {districts.map((district) => (
                 <button
@@ -655,7 +658,7 @@ function DestinationMap({
                   onPointerEnter={() => setHovered(district)}
                   onPointerLeave={() => setHovered('')}
                 >
-                  {district.replace(' район', '')} <span>{counts.byDistrict.get(`${selectedOblast}|${district}`) || 0}</span>
+                  {shortPlaceName(district)} <span>{counts.byDistrict.get(`${selectedOblast}|${district}`) || 0}</span>
                 </button>
               ))}
               <button
@@ -664,7 +667,7 @@ function DestinationMap({
                 aria-pressed={Boolean(customDistrict)}
                 onClick={() => onDistrictChange(OTHER)}
               >
-                Другое…
+                {t('Другое…')}
               </button>
             </div>
           </div>
@@ -674,33 +677,33 @@ function DestinationMap({
           <div className={styles.fields}>
             {customDistrict && (
               <label>
-                Свой район
-                <input value={selectedDistrict === OTHER ? '' : selectedDistrict} onChange={(event) => onDistrictChange(event.target.value)} placeholder="Введите район" />
+                {t('Свой район')}
+                <input value={selectedDistrict === OTHER ? '' : selectedDistrict} onChange={(event) => onDistrictChange(event.target.value)} placeholder={t('Введите район')} />
               </label>
             )}
             {isKnownDistrict && (
               <label>
-                Город / село
+                {t('Город / село')}
                 <select value={settlementValue} onChange={(event) => onSettlementChange(event.target.value)}>
-                  <option value="">Все населённые пункты</option>
-                  {settlements.map((settlement) => <option key={settlement} value={settlement}>{settlement}</option>)}
-                  <option value={OTHER}>Другое…</option>
+                  <option value="">{t('Все населённые пункты')}</option>
+                  {settlements.map((settlement) => <option key={settlement} value={settlement}>{placeName(settlement)}</option>)}
+                  <option value={OTHER}>{t('Другое…')}</option>
                 </select>
               </label>
             )}
             {(selectedSettlement === OTHER || (selectedSettlement && !isKnownSettlement && !centerSelected)) && (
               <label>
-                Свой город / село
-                <input value={selectedSettlement === OTHER ? '' : selectedSettlement} onChange={(event) => onSettlementChange(event.target.value)} placeholder="Введите населённый пункт" />
+                {t('Свой город / село')}
+                <input value={selectedSettlement === OTHER ? '' : selectedSettlement} onChange={(event) => onSettlementChange(event.target.value)} placeholder={t('Введите населённый пункт')} />
               </label>
             )}
           </div>
         )}
 
         <div className={styles.actions}>
-          <button type="button" className={styles.reset} onClick={onClear}>Сбросить</button>
+          <button type="button" className={styles.reset} onClick={onClear}>{t('Сбросить')}</button>
           <button type="button" className={styles.show} onClick={onShowResults}>
-            Показать {resultCount} {resultCount % 10 === 1 && resultCount % 100 !== 11 ? 'объявление' : 'объявлений'}
+            {t('Показать {count} {ads}', { count: resultCount, ads: plural(resultCount, 'объявление', 'объявления', 'объявлений') })}
           </button>
         </div>
       </aside>

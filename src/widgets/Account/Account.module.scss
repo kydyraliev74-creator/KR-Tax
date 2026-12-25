@@ -1,0 +1,326 @@
+// Личный кабинет: карточка пользователя и меню слева, раздел справа.
+// Цвета — переменные темы из src/index.css (светлая и тёмная тема работают сами).
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+.page {
+  margin-top: 18px;
+  animation: rise 500ms var(--ease-out) both;
+}
+
+/* «Главная / Личный кабинет / Раздел» */
+.breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+  color: var(--ink-3);
+  font-size: 15px;
+
+  button {
+    border: 0;
+    padding: 0;
+    color: var(--ink-2);
+    background: none;
+    cursor: pointer;
+    transition: color 0.15s;
+
+    &:hover {
+      color: var(--ink);
+    }
+  }
+
+  b {
+    color: var(--brand-bright);
+    font-weight: 700;
+  }
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 330px minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+
+.sidebar {
+  position: sticky;
+  top: calc(var(--header-h) + 16px);
+  display: grid;
+  gap: 16px;
+}
+
+/* ---------- Карточка пользователя ---------- */
+
+.userCard {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  padding: 22px;
+  color: #fff;
+  background:
+    radial-gradient(260px circle at 100% 0%, rgba(255, 180, 0, 0.32), transparent 60%),
+    linear-gradient(135deg, #0f6b55, #17a37e);
+  box-shadow: 0 18px 40px -22px rgba(15, 107, 85, 0.9);
+}
+
+.userAvatar {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  flex: none;
+  overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
+  background: rgba(4, 30, 24, 0.35);
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.userText {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+
+  strong {
+    overflow: hidden;
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  small {
+    overflow: hidden;
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 14px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.userBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  margin-top: 6px;
+  border-radius: 999px;
+  padding: 5px 12px;
+  color: #fff;
+  background: rgba(4, 30, 24, 0.38);
+  font-size: 13px;
+  font-weight: 700;
+
+  svg {
+    color: var(--accent);
+  }
+}
+
+/* ---------- Меню ---------- */
+
+.nav {
+  display: grid;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 10px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.navItem {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  border: 0;
+  border-radius: 14px;
+  padding: 13px 16px;
+  color: var(--ink-2);
+  background: transparent;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+
+  span {
+    flex: 1;
+  }
+
+  &:hover {
+    color: var(--ink);
+    background: var(--surface-2);
+  }
+}
+
+.navItemActive {
+  &,
+  &:hover {
+    color: var(--brand);
+    background: var(--brand-soft);
+    font-weight: 700;
+  }
+}
+
+.navArrow {
+  color: var(--ink-3);
+}
+
+.navDivider {
+  height: 1px;
+  margin: 6px 8px;
+  background: var(--line);
+}
+
+.navLogout {
+  &,
+  &:hover {
+    color: var(--danger);
+  }
+
+  &:hover {
+    background: var(--danger-soft);
+  }
+}
+
+/* ---------- Раздел справа ---------- */
+
+.content {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 30px 32px 32px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.contentHeader {
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 20px;
+
+  h1 {
+    font-size: 28px;
+  }
+
+  p {
+    margin-top: 6px;
+    color: var(--ink-3);
+    font-size: 15px;
+  }
+}
+
+.contentBody {
+  animation: rise 350ms var(--ease-out) both;
+
+  // Страницы профиля, истории и отзывов внутри кабинета: уже лежат в карточке,
+  // поэтому убираем им свою ширину, заголовок и рамку.
+  :global(.profile-page),
+  :global(.history-page),
+  :global(.reviews-page) {
+    width: auto;
+    margin: 0;
+    animation: none;
+  }
+
+  :global(.profile-form) {
+    border: 0;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+}
+
+/* ---------- Адаптив ---------- */
+
+@media (max-width: 980px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .sidebar {
+    position: static;
+  }
+
+  // Меню — горизонтальная лента, которую листают пальцем.
+  .nav {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 6px;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  .navItem {
+    width: auto;
+    flex: none;
+    gap: 8px;
+    padding: 10px 14px;
+    white-space: nowrap;
+  }
+
+  .navArrow,
+  .navDivider {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .page {
+    margin-top: 8px;
+  }
+
+  .breadcrumbs {
+    margin-bottom: 14px;
+    font-size: 14px;
+  }
+
+  .userCard {
+    padding: 16px;
+  }
+
+  .userAvatar {
+    width: 54px;
+    height: 54px;
+    font-size: 19px;
+  }
+
+  .content {
+    border-radius: 20px;
+    padding: 20px 16px 22px;
+  }
+
+  .contentHeader {
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+
+    h1 {
+      font-size: 22px;
+    }
+  }
+}

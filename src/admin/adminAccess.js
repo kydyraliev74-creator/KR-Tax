@@ -29,15 +29,17 @@ export function getAccountPhone(firebaseUser) {
 
 // Создаёт профиль администратора или повышает существующий профиль до admin.
 // Выполняется в транзакции, поэтому повторный вызов не создаст второй профиль.
-// takeNextUserNumber(transaction, userRef, account) — выдаёт 7-значный ID новому аккаунту.
-export async function ensureAdminProfile(firebaseUser, takeNextUserNumber) {
+// 0000001 зарезервирован за профилем администратора.
+export async function ensureAdminProfile(firebaseUser) {
   const userRef = doc(db, 'users', firebaseUser.uid)
   return runTransaction(db, async (transaction) => {
     const snapshot = await transaction.get(userRef)
     if (snapshot.exists()) {
       const profile = snapshot.data()
-      if (profile.role !== 'admin') transaction.update(userRef, { role: 'admin' })
-      return { ...profile, role: 'admin', id: firebaseUser.uid }
+      if (profile.role !== 'admin' || profile.userNumber !== 1) {
+        transaction.update(userRef, { role: 'admin', userNumber: 1 })
+      }
+      return { ...profile, role: 'admin', userNumber: 1, id: firebaseUser.uid }
     }
 
     const account = {
@@ -50,7 +52,37 @@ export async function ensureAdminProfile(firebaseUser, takeNextUserNumber) {
       photo: firebaseUser.photoURL || '',
       registeredAt: new Date().toISOString(),
     }
-    const userNumber = await takeNextUserNumber(transaction, userRef, account)
-    return { ...account, userNumber, id: firebaseUser.uid }
+    transaction.set(userRef, { ...account, userNumber: 1 })
+    return { ...account, userNumber: 1, id: firebaseUser.uid }
+  })
+}
+
+export async function ensureAdminProfileFromMarker(firebaseUser) {
+  const userRef = doc(db, 'users', firebaseUser.uid)
+  return runTransaction(db, async (transaction) => {
+    const marker = await transaction.get(doc(db, 'admin', firebaseUser.uid))
+    if (!marker.exists() || marker.data()?.role !== 'admin') return null
+
+    const snapshot = await transaction.get(userRef)
+    if (snapshot.exists()) {
+      const profile = snapshot.data()
+      if (profile.role !== 'admin' || profile.userNumber !== 1) {
+        transaction.update(userRef, { role: 'admin', userNumber: 1 })
+      }
+      return { ...profile, role: 'admin', userNumber: 1, id: firebaseUser.uid }
+    }
+
+    const account = {
+      uid: firebaseUser.uid,
+      name: marker.data()?.name || firebaseUser.displayName || 'Администратор',
+      phone: getAccountPhone(firebaseUser),
+      email: isPhoneEmail(firebaseUser.email) ? '' : firebaseUser.email || '',
+      authProvider: firebaseUser.providerData?.[0]?.providerId === 'password' ? 'password' : 'google',
+      role: 'admin',
+      photo: firebaseUser.photoURL || '',
+      registeredAt: new Date().toISOString(),
+    }
+    transaction.set(userRef, { ...account, userNumber: 1 })
+    return { ...account, userNumber: 1, id: firebaseUser.uid }
   })
 }

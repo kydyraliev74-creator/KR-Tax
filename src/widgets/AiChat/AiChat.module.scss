@@ -1,145 +1,301 @@
-// ИИ-чат KR Taxi. Оригинальный дизайн в фирменных цветах сайта.
-
-$brand: #138a6a;
-$brand-bright: #1fb487;
-$brand-deep: #0d3b31;
-$accent: #ffcf3a;
-$ink: #12302a;
-$muted: #64786f;
-$line: #e3ece8;
-$gradient: linear-gradient(135deg, #0f6e55 0%, #138a6a 45%, #1fb487 100%);
-
-@mixin dark {
-  .root[data-theme='dark'] & {
-    @content;
-  }
-}
+// ИИ-чат «Айдана» (Google Gemini). Цвета — из переменных темы (src/index.css).
 
 .root {
-  font-family: inherit;
+  font-family: var(--font);
 }
 
-/* ---------- Плавающая кнопка ---------- */
-.fab {
+/* ---------- Цветок (лицо помощницы) ---------- */
+
+.orb {
+  position: relative;
+  display: inline-grid;
+  flex: 0 0 auto;
+  width: var(--orb);
+  height: var(--orb);
+}
+
+.flower {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 2px 4px rgba(4, 40, 32, 0.25));
+
+  g,
+  circle {
+    transform-box: view-box;
+    transform-origin: 50% 50%;
+  }
+}
+
+// Слои лепестков медленно вращаются навстречу друг другу.
+.flowerOuter {
+  animation: petals 48s linear infinite;
+}
+
+.flowerMiddle {
+  animation: petals 36s linear infinite reverse;
+}
+
+.flowerInner {
+  animation: petals 24s linear infinite;
+}
+
+// Думает: лепестки кружатся быстрее, цветок «дышит».
+.orb[data-state='thinking'] {
+  .flowerOuter {
+    animation: petals 6s linear infinite, bloom 1.4s ease-in-out infinite;
+  }
+
+  .flowerMiddle {
+    animation: petals 4.5s linear infinite reverse, bloom 1.4s ease-in-out infinite 0.2s;
+  }
+
+  .flowerInner {
+    animation-duration: 3s;
+  }
+}
+
+// Говорит (озвучка): серединка пульсирует в такт.
+.orb[data-state='speaking'] .flowerCore {
+  animation: breathe 0.6s ease-in-out infinite;
+}
+
+@keyframes petals {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes bloom {
+  50% {
+    transform: scale(0.9);
+  }
+}
+
+@keyframes breathe {
+  50% {
+    transform: scale(0.88);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flowerOuter,
+  .flowerMiddle,
+  .flowerInner,
+  .flowerCore {
+    animation: none !important;
+  }
+}
+
+/* ---------- Кнопка запуска ---------- */
+
+.launcher {
   position: fixed;
-  right: 24px;
-  bottom: calc(var(--footer-height, 82px) + 24px);
-  z-index: 900;
+  right: 22px;
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  z-index: 55;
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  animation: launcher-in 700ms var(--ease-spring) backwards 400ms;
+  -webkit-tap-highlight-color: transparent;
+
+  &:focus-visible {
+    outline: 3px solid var(--brand-bright);
+    outline-offset: 2px;
+  }
+
+  .orb {
+    width: 100%;
+    height: 100%;
+  }
+
+  // Мягкая тень, чтобы цветок был виден поверх любого фона.
+  // transition — плавный поворот туда и обратно (без резких скачков).
+  .flower {
+    filter: drop-shadow(0 6px 10px rgba(4, 40, 32, 0.35)) drop-shadow(0 1px 2px rgba(4, 40, 32, 0.3));
+    transition: transform 900ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  // В покое — неподвижный цветок.
+  .flowerOuter,
+  .flowerMiddle,
+  .flowerInner,
+  .flowerCore {
+    animation: none;
+  }
+}
+
+// Наведение мышкой или фокус с клавиатуры: цветок поворачивается на 45° (лепестки встают на место соседних).
+@media (hover: hover) {
+  .launcher:hover .flower {
+    transform: rotate(45deg);
+  }
+}
+
+.launcher:focus-visible .flower {
+  transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .launcher .flower {
+    transition: none;
+  }
+}
+
+// Значок «ИИ» в углу цветка — сразу видно, что это ИИ-помощник.
+.aiBadge {
+  position: absolute;
+  right: -4px;
+  bottom: 2px;
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  height: 58px;
-  border: 0;
+  gap: 2px;
+  border: 2px solid var(--surface);
   border-radius: 999px;
-  padding: 0 22px 0 18px;
+  padding: 1px 6px 1px 4px;
   color: #fff;
-  background: $gradient;
-  box-shadow: 0 14px 34px rgba(19, 138, 106, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-  font: inherit;
-  font-size: 15px;
+  background: linear-gradient(135deg, #0f6b55, #17a37e);
+  box-shadow: 0 4px 10px -4px rgba(4, 40, 32, 0.6);
+  font-family: var(--font-display);
+  font-size: 11px;
   font-weight: 800;
-  cursor: pointer;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-  animation: popIn 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.3);
-
-  &:hover {
-    box-shadow: 0 18px 40px rgba(19, 138, 106, 0.5);
-    transform: translateY(-2px);
-  }
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+  pointer-events: none;
 
   svg {
-    position: relative;
-    color: $accent;
-  }
-
-  @media (max-width: 640px) {
-    right: 16px;
-    bottom: calc(var(--footer-height, 82px) + 16px);
-    width: 58px;
-    justify-content: center;
-    padding: 0;
+    color: #ffd56b;
   }
 }
 
-// Если внизу справа уже есть кнопка «Добавить» водителя — поднимаемся выше
-.fabRaised {
-  bottom: calc(var(--footer-height, 82px) + 96px);
-
-  @media (max-width: 640px) {
-    bottom: calc(var(--footer-height, 82px) + 86px);
-  }
-}
-
-.fabLabel {
-  position: relative;
-
-  @media (max-width: 640px) {
-    display: none;
-  }
-}
-
-.fabPulse {
+// Короткая подпись слева от кнопки: «ИИ-помощник».
+.launcherHint {
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: 0 0 0 0 rgba(31, 180, 135, 0.55);
-  animation: pulse 2.6s ease-out infinite;
+  top: 50%;
+  right: calc(100% + 10px);
+  width: max-content;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 12px;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--glass-strong);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: var(--shadow-lg);
+  text-align: left;
+  opacity: 0;
+  transform: translate(8px, -50%) scale(0.96);
+  transform-origin: right center;
+  transition: opacity 250ms ease, transform 350ms var(--ease-out);
   pointer-events: none;
 }
 
-@keyframes pulse {
-  0% { box-shadow: 0 0 0 0 rgba(31, 180, 135, 0.5); }
-  70%, 100% { box-shadow: 0 0 0 16px rgba(31, 180, 135, 0); }
+.launcher[data-hint='true'] .launcherHint,
+.launcher:focus-visible .launcherHint {
+  opacity: 1;
+  transform: translate(0, -50%) scale(1);
 }
 
-@keyframes popIn {
-  from { opacity: 0; transform: scale(0.6); }
-  to { opacity: 1; transform: none; }
+@media (hover: hover) {
+  .launcher:hover .launcherHint {
+    opacity: 1;
+    transform: translate(0, -50%) scale(1);
+  }
 }
 
-@keyframes panelIn {
-  from { opacity: 0; transform: translateY(18px) scale(0.97); }
-  to { opacity: 1; transform: none; }
-}
-
-@keyframes messageIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: none; }
+@keyframes launcher-in {
+  from {
+    opacity: 0;
+    transform: translateY(30px) scale(0.8);
+  }
 }
 
 /* ---------- Окно чата ---------- */
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 59;
+  background: rgba(5, 10, 9, 0.35);
+  backdrop-filter: blur(4px);
+  animation: scrim-in 300ms ease both;
+}
+
+@keyframes scrim-in {
+  from {
+    opacity: 0;
+  }
+}
+
 .panel {
   position: fixed;
   right: 24px;
   bottom: 24px;
-  z-index: 950;
-  width: min(410px, calc(100vw - 32px));
-  height: min(660px, calc(100vh - 48px));
+  z-index: 60;
   display: flex;
   flex-direction: column;
+  width: min(430px, calc(100vw - 32px));
+  height: min(700px, calc(100vh - 48px));
   overflow: hidden;
-  border: 1px solid rgba(19, 138, 106, 0.18);
-  border-radius: 26px;
-  color: $ink;
-  background: #f7faf9;
-  box-shadow: 0 30px 80px rgba(13, 59, 49, 0.28), 0 4px 14px rgba(13, 59, 49, 0.08);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg), 0 0 0 1px var(--line);
   transform-origin: bottom right;
-  animation: panelIn 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+  animation: panel-in 520ms var(--ease-spring) both;
+  transition: width 450ms var(--ease-out), height 450ms var(--ease-out);
 
-  @include dark {
-    border-color: #2a3f39;
-    color: #e6f1ed;
-    background: #111c19;
-    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+  &[data-expanded='true'] {
+    width: min(880px, calc(100vw - 48px));
+    height: calc(100vh - 48px);
   }
+}
 
-  @media (max-width: 640px) {
-    inset: 0;
-    width: auto;
-    height: auto;
-    border: 0;
-    border-radius: 0;
-    padding-bottom: env(safe-area-inset-bottom);
+@keyframes panel-up {
+  from {
+    opacity: 0.4;
+    transform: translateY(40%);
+  }
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.85);
+    filter: blur(8px);
+  }
+}
+
+// Цветная «аура» вверху окна.
+.panelGlow {
+  position: absolute;
+  top: -120px;
+  left: 50%;
+  width: 120%;
+  height: 220px;
+  background:
+    radial-gradient(closest-side, var(--aurora-1), transparent),
+    radial-gradient(closest-side at 70% 50%, var(--aurora-2), transparent);
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: glow-drift 10s ease-in-out infinite alternate;
+}
+
+@keyframes glow-drift {
+  to {
+    transform: translateX(-42%) scale(1.1);
   }
 }
 
@@ -148,325 +304,83 @@ $gradient: linear-gradient(135deg, #0f6e55 0%, #138a6a 45%, #1fb487 100%);
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 16px 14px 16px 18px;
-  overflow: hidden;
-  color: #fff;
-  background: $gradient;
-
-  // мягкие декоративные круги
-  &::before,
-  &::after {
-    position: absolute;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.08);
-    content: '';
-    pointer-events: none;
-  }
-
-  &::before {
-    top: -60px;
-    right: -30px;
-    width: 160px;
-    height: 160px;
-  }
-
-  &::after {
-    bottom: -70px;
-    left: 40%;
-    width: 120px;
-    height: 120px;
-  }
-}
-
-.avatar {
-  position: relative;
-  width: 42px;
-  height: 42px;
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: 14px;
-  color: $accent;
-  background: rgba(255, 255, 255, 0.16);
-  backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--line);
+  padding: 14px 14px 14px 16px;
+  background: var(--glass);
+  backdrop-filter: blur(16px);
 }
 
 .headerText {
-  position: relative;
-  min-width: 0;
   flex: 1;
+  min-width: 0;
 
   h2 {
-    margin: 0;
-    font-size: 17px;
-    font-weight: 850;
+    font-size: 18px;
+    font-weight: 700;
   }
 
   p {
     display: flex;
     align-items: center;
     gap: 6px;
-    margin: 2px 0 0;
-    color: rgba(255, 255, 255, 0.82);
-    font-size: 12px;
+    color: var(--ink-3);
+    font-size: 13px;
   }
 }
 
-.onlineDot {
-  width: 8px;
-  height: 8px;
+.statusDot {
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: #8dffcf;
-  box-shadow: 0 0 0 3px rgba(141, 255, 207, 0.25);
+  background: #22c55e;
+
+  &[data-busy='true'] {
+    background: var(--accent);
+    animation: breathe 0.8s ease-in-out infinite;
+  }
+}
+
+.headerActions {
+  display: flex;
+  gap: 4px;
 }
 
 .iconButton {
-  position: relative;
+  display: grid;
+  place-items: center;
   width: 36px;
   height: 36px;
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
   border: 0;
   border-radius: 12px;
-  color: #fff;
-  background: rgba(255, 255, 255, 0.12);
-  cursor: pointer;
-  transition: background 0.15s;
+  color: var(--ink-2);
+  background: none;
+  transition: background 200ms, color 200ms;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.24);
-  }
-}
-
-/* ---------- Экраны входа и согласия ---------- */
-.gate {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  padding: 26px 22px;
-  overflow-y: auto;
-  text-align: center;
-
-  h3 {
-    margin: 4px 0 0;
-    font-size: 20px;
-  }
-
-  p {
-    margin: 0;
-    color: $muted;
-    font-size: 14px;
-    line-height: 1.55;
-
-    @include dark {
-      color: #9fb5ad;
-    }
-  }
-}
-
-.gateIcon,
-.welcomeIcon {
-  width: 64px;
-  height: 64px;
-  display: grid;
-  place-items: center;
-  border-radius: 22px;
-  color: $accent;
-  background: $gradient;
-  box-shadow: 0 12px 28px rgba(19, 138, 106, 0.35);
-}
-
-.terms {
-  display: grid;
-  gap: 10px;
-  margin: 4px 0 0;
-  padding: 0;
-  list-style: none;
-  text-align: left;
-
-  li {
-    position: relative;
-    border: 1px solid $line;
-    border-radius: 14px;
-    padding: 10px 12px 10px 34px;
-    color: #31574e;
-    background: #fff;
-    font-size: 13px;
-    line-height: 1.5;
-
-    &::before {
-      position: absolute;
-      top: 10px;
-      left: 12px;
-      color: $brand;
-      font-weight: 900;
-      content: '✓';
-    }
-
-    @include dark {
-      border-color: #2a3f39;
-      color: #c4ddd3;
-      background: #182623;
-
-      &::before {
-        color: #76dbb8;
-      }
-    }
-  }
-}
-
-.agree {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  margin-top: 4px;
-  color: #2b5148;
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.45;
-  text-align: left;
-  cursor: pointer;
-
-  input {
-    width: 18px;
-    height: 18px;
-    flex: 0 0 auto;
-    margin-top: 1px;
-    accent-color: $brand;
-  }
-
-  @include dark {
-    color: #c4ddd3;
-  }
-}
-
-.primary {
-  width: 100%;
-  min-height: 48px;
-  margin-top: 4px;
-  border: 0;
-  border-radius: 14px;
-  color: #fff;
-  background: $gradient;
-  box-shadow: 0 10px 24px rgba(19, 138, 106, 0.3);
-  font: inherit;
-  font-size: 15px;
-  font-weight: 800;
-  cursor: pointer;
-  transition: filter 0.15s, opacity 0.15s;
-
-  &:hover:not(:disabled) {
-    filter: brightness(1.06);
-  }
-
-  &:disabled {
-    box-shadow: none;
-    cursor: not-allowed;
-    opacity: 0.45;
+    color: var(--ink);
+    background: var(--surface-3);
   }
 }
 
 /* ---------- Сообщения ---------- */
+
 .messages {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 12px;
-  padding: 18px 14px 10px;
+  gap: 18px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background:
-    radial-gradient(circle at 100% 0%, rgba(31, 180, 135, 0.08), transparent 45%),
-    radial-gradient(circle at 0% 100%, rgba(255, 207, 58, 0.08), transparent 40%);
-  scroll-behavior: smooth;
-
-  @include dark {
-    background:
-      radial-gradient(circle at 100% 0%, rgba(31, 180, 135, 0.1), transparent 45%),
-      radial-gradient(circle at 0% 100%, rgba(255, 207, 58, 0.05), transparent 40%);
-  }
-}
-
-.welcome {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  margin: auto 0;
-  padding: 10px 6px;
-  text-align: center;
-  animation: messageIn 0.3s ease;
-
-  h3 {
-    margin: 8px 0 0;
-    font-size: 20px;
-  }
-
-  p {
-    max-width: 300px;
-    margin: 0;
-    color: $muted;
-    font-size: 14px;
-    line-height: 1.5;
-
-    @include dark {
-      color: #9fb5ad;
-    }
-  }
-}
-
-.suggestions {
-  display: grid;
-  width: 100%;
-  gap: 8px;
-  margin-top: 12px;
-
-  button {
-    border: 1px solid #d5e5df;
-    border-radius: 14px;
-    padding: 11px 14px;
-    color: #234d43;
-    background: #fff;
-    font: inherit;
-    font-size: 13.5px;
-    font-weight: 650;
-    text-align: left;
-    cursor: pointer;
-    transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
-
-    &::after {
-      float: right;
-      color: $brand;
-      content: '→';
-    }
-
-    &:hover {
-      border-color: $brand;
-      box-shadow: 0 6px 16px rgba(19, 138, 106, 0.12);
-      transform: translateY(-1px);
-    }
-
-    @include dark {
-      border-color: #2f4741;
-      color: #d6ebe3;
-      background: #182623;
-
-      &::after {
-        color: #76dbb8;
-      }
-    }
-  }
+  padding: 20px 16px 12px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
 }
 
 .row {
   display: flex;
-  align-items: flex-end;
-  gap: 8px;
-  animation: messageIn 0.25s ease;
+  gap: 10px;
+  animation: msg-in 420ms var(--ease-out) both;
 }
 
 .rowUser {
@@ -474,276 +388,842 @@ $gradient: linear-gradient(135deg, #0f6e55 0%, #138a6a 45%, #1fb487 100%);
 }
 
 .rowBot {
-  justify-content: flex-start;
+  align-items: flex-start;
 }
 
-.miniAvatar {
-  width: 26px;
-  height: 26px;
+@keyframes msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+.botBody {
   display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  border-radius: 9px;
-  color: $accent;
-  background: $gradient;
+  gap: 6px;
+  min-width: 0;
+  max-width: calc(100% - 38px);
 }
 
 .bubble {
   position: relative;
-  max-width: 82%;
-  padding: 10px 14px;
-  font-size: 14.5px;
-  line-height: 1.55;
+  min-width: 0;
   overflow-wrap: anywhere;
+  font-size: 15px;
+  line-height: 1.6;
 }
 
 .bubbleUser {
-  border-radius: 18px 18px 6px 18px;
-  color: #fff;
-  background: $gradient;
-  box-shadow: 0 6px 16px rgba(19, 138, 106, 0.25);
+  display: grid;
+  gap: 6px;
+  max-width: 82%;
+  border-radius: 22px 22px 6px 22px;
+  padding: 10px 14px 6px;
+  color: var(--pill-ink);
+  background: var(--pill);
 }
 
 .bubbleBot {
-  border: 1px solid $line;
-  border-radius: 18px 18px 18px 6px;
-  color: $ink;
-  background: #fff;
-  box-shadow: 0 4px 14px rgba(13, 59, 49, 0.06);
+  border: 1px solid var(--line);
+  border-radius: 6px 22px 22px 22px;
+  padding: 11px 15px;
+  background: var(--surface-2);
 
-  @include dark {
-    border-color: #2a3f39;
-    color: #e6f1ed;
-    background: #1a2925;
-    box-shadow: none;
+  // Мигающий курсор, пока ответ печатается.
+  &[data-live='true'] > div > :last-child::after {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 1.05em;
+    margin-left: 3px;
+    border-radius: 2px;
+    background: var(--brand-bright);
+    vertical-align: text-bottom;
+    animation: caret 0.9s steps(2) infinite;
+  }
+}
+
+@keyframes caret {
+  50% {
+    opacity: 0;
   }
 }
 
 .plain {
-  margin: 0;
   white-space: pre-wrap;
 }
 
-.markdown {
-  p {
-    margin: 0 0 8px;
+.time {
+  justify-self: end;
+  font-size: 11px;
+  opacity: 0.55;
+}
 
-    &:last-child {
-      margin-bottom: 0;
-    }
+.attached {
+  max-width: 240px;
+  max-height: 240px;
+  border-radius: 14px;
+  object-fit: cover;
+}
+
+.imageNote {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  opacity: 0.7;
+}
+
+.note {
+  margin-top: 8px;
+  color: var(--ink-3);
+  font-size: 13px;
+}
+
+/* «Думаю…» — слова сменяют друг друга с переливом. */
+.thinking {
+  display: block;
+  height: 1.6em;
+  overflow: hidden;
+}
+
+.thinkingText {
+  display: grid;
+  background: linear-gradient(90deg, var(--ink-3) 20%, var(--ink) 50%, var(--ink-3) 80%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-weight: 600;
+  animation: shimmer 1.6s linear infinite, words 8s steps(1) infinite;
+
+  span {
+    height: 1.6em;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes words {
+  0% { transform: translateY(0); }
+  25% { transform: translateY(-1.6em); }
+  50% { transform: translateY(-3.2em); }
+  75%, 100% { transform: translateY(-4.8em); }
+}
+
+.actions {
+  display: flex;
+  gap: 2px;
+  opacity: 0.55;
+  transition: opacity 200ms;
+
+  .rowBot:hover &,
+  &:focus-within {
+    opacity: 1;
   }
 
-  a {
-    color: $brand;
-    font-weight: 700;
+  button {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 9px;
+    color: var(--ink-2);
+    background: none;
 
-    @include dark {
-      color: #76dbb8;
+    &:hover,
+    &[data-active='true'] {
+      color: var(--ink);
+      background: var(--surface-3);
     }
+  }
+}
+
+/* Источники из Google Поиска */
+.sources {
+  display: grid;
+  gap: 6px;
+}
+
+.sourceList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  a {
+    max-width: 200px;
+    overflow: hidden;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    padding: 3px 10px;
+    color: var(--ink-2);
+    font-size: 12px;
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &:hover {
+      border-color: var(--brand-bright);
+      color: var(--brand);
+    }
+  }
+}
+
+.sourceLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.searchChips {
+  width: 100%;
+  height: 64px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color-scheme: normal;
+}
+
+/* Markdown в ответах */
+.markdown {
+  display: grid;
+  gap: 8px;
+
+  a {
+    color: var(--brand);
+    font-weight: 600;
+  }
+
+  strong {
+    font-weight: 700;
   }
 }
 
 .mdHeading {
-  font-size: 15px;
-  font-weight: 800;
+  margin-top: 4px;
+  font-size: 16px;
+  font-weight: 700;
 }
 
 .mdList {
-  margin: 0 0 8px;
+  display: grid;
+  gap: 4px;
+  margin: 0;
   padding-left: 20px;
 
-  li + li {
-    margin-top: 4px;
-  }
-
-  &:last-child {
-    margin-bottom: 0;
+  li::marker {
+    color: var(--brand-bright);
+    font-weight: 700;
   }
 }
 
 .inlineCode {
   border-radius: 6px;
-  padding: 1px 5px;
-  background: rgba(19, 138, 106, 0.1);
-  font-family: ui-monospace, Consolas, monospace;
+  padding: 1px 6px;
+  background: var(--surface-3);
+  font-family: var(--mono);
   font-size: 0.9em;
 }
 
 .codeBlock {
-  margin: 0 0 8px;
+  margin: 0;
   overflow-x: auto;
-  border-radius: 10px;
-  padding: 10px 12px;
-  color: #e6f1ed;
-  background: #0f1f1b;
-  font-family: ui-monospace, Consolas, monospace;
-  font-size: 12.5px;
+  border-radius: 12px;
+  padding: 12px 14px;
+  color: #e6efe9;
+  background: #0b1513;
+  font-family: var(--mono);
+  font-size: 13px;
   line-height: 1.5;
 }
 
-.note {
-  margin: 8px 0 0;
-  color: #9a6b00;
-  font-size: 12px;
-  font-weight: 700;
+/* ---------- Приветствие ---------- */
 
-  @include dark {
-    color: #ffd18b;
+.welcome {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 8px 4px;
+  text-align: center;
+
+  > * {
+    animation: msg-in 600ms var(--ease-out) both;
+  }
+
+  h3 {
+    margin-top: 8px;
+    font-size: 23px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+
+  > p {
+    max-width: 330px;
+    color: var(--ink-2);
+    font-size: 15px;
   }
 }
 
-.copy {
-  display: block;
-  margin-top: 6px;
-  border: 0;
+.terms {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  margin: 6px 0;
   padding: 0;
-  color: $muted;
-  background: none;
-  font: inherit;
-  font-size: 11.5px;
-  font-weight: 700;
-  cursor: pointer;
-  opacity: 0;
-  transition: opacity 0.15s;
+  list-style: none;
+  text-align: left;
 
-  .bubble:hover &,
-  &:focus-visible {
-    opacity: 1;
-  }
+  li {
+    display: flex;
+    gap: 10px;
+    border-radius: 14px;
+    padding: 10px 12px;
+    color: var(--ink-2);
+    background: var(--surface-2);
+    font-size: 14px;
+    line-height: 1.45;
 
-  @media (hover: none) {
-    opacity: 0.8;
-  }
-
-  @include dark {
-    color: #9fb5ad;
+    svg {
+      flex: 0 0 auto;
+      margin-top: 2px;
+      color: var(--brand);
+    }
   }
 }
 
-.typing {
+.primary {
   display: inline-flex;
-  gap: 5px;
-  padding: 4px 2px;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  border: 0;
+  border-radius: 14px;
+  padding: 0 22px;
+  color: var(--accent-ink);
+  background: var(--accent);
+  box-shadow: var(--shadow-glow);
+  font-size: 15px;
+  font-weight: 700;
+  transition: transform 250ms var(--ease-spring);
 
-  i {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: $brand-bright;
-    animation: bounce 1.2s infinite ease-in-out;
-
-    &:nth-child(2) {
-      animation-delay: 0.15s;
-    }
-
-    &:nth-child(3) {
-      animation-delay: 0.3s;
-    }
+  &:hover {
+    transform: translateY(-2px);
   }
 }
 
-@keyframes bounce {
-  0%, 80%, 100% { opacity: 0.35; transform: translateY(0); }
-  40% { opacity: 1; transform: translateY(-5px); }
+.suggestions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+  margin-top: 8px;
+
+  button {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 12px;
+    color: var(--ink);
+    background: var(--surface-2);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.35;
+    text-align: left;
+    animation: msg-in 500ms var(--ease-out) both;
+    animation-delay: calc(200ms + var(--i, 0) * 60ms);
+    transition: border-color 200ms, transform 250ms var(--ease-spring), background 200ms;
+
+    svg {
+      color: var(--brand);
+    }
+
+    &:hover {
+      border-color: var(--brand-bright);
+      background: var(--brand-soft);
+      transform: translateY(-2px);
+    }
+  }
 }
 
 .error {
-  align-self: center;
-  margin: 4px 0;
-  border-radius: 12px;
-  padding: 9px 12px;
-  color: #b34e46;
-  background: #fff1f0;
-  font-size: 13px;
-  font-weight: 700;
-  text-align: center;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border-radius: 14px;
+  padding: 11px 12px;
+  color: var(--danger);
+  background: var(--danger-soft);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+  animation: msg-in 300ms var(--ease-out);
 
-  @include dark {
-    color: #ffaaa5;
-    background: #352522;
+  span {
+    flex: 1;
+  }
+
+  button {
+    border: 0;
+    color: inherit;
+    background: none;
   }
 }
 
 /* ---------- Поле ввода ---------- */
+
+.composerWrap {
+  position: relative;
+  padding: 8px 12px 0;
+}
+
+/* Меню «Галерея / Камера / Файлы» над полем ввода. */
+.photoMenu {
+  margin: 0 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 8px;
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  animation: msg-in 220ms var(--ease-out);
+}
+
+.attachPreview {
+  position: relative;
+  display: inline-block;
+  margin: 0 0 8px 4px;
+  animation: msg-in 300ms var(--ease-spring);
+
+  img {
+    width: 72px;
+    height: 72px;
+    border-radius: 14px;
+    object-fit: cover;
+    box-shadow: var(--shadow-md);
+  }
+
+  button {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border: 2px solid var(--surface);
+    border-radius: 50%;
+    color: #fff;
+    background: var(--ink);
+  }
+}
+
 .composer {
   display: flex;
   align-items: flex-end;
-  gap: 8px;
-  margin: 0 12px;
-  border: 1px solid #d5e5df;
-  border-radius: 20px;
-  padding: 6px 6px 6px 14px;
-  background: #fff;
-  box-shadow: 0 6px 18px rgba(13, 59, 49, 0.07);
-  transition: border-color 0.15s, box-shadow 0.15s;
+  gap: 4px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 22px;
+  padding: 6px;
+  background: var(--surface);
+  transition: border-color 250ms, box-shadow 250ms;
 
   &:focus-within {
-    border-color: $brand;
-    box-shadow: 0 0 0 4px rgba(19, 138, 106, 0.12);
+    border-color: var(--brand-bright);
+    box-shadow: 0 0 0 4px var(--brand-soft);
+  }
+
+  &[data-listening='true'] {
+    border-color: var(--danger);
+    box-shadow: 0 0 0 4px var(--danger-soft);
   }
 
   textarea {
-    max-height: 140px;
     flex: 1;
+    min-width: 0;
+    max-height: 160px;
     border: 0;
-    padding: 9px 0;
-    color: inherit;
-    background: transparent;
-    font: inherit;
-    font-size: 15px;
-    line-height: 1.4;
+    padding: 9px 4px;
+    color: var(--ink);
+    background: none;
+    font-size: 16px; // меньше 16px — iPhone увеличивает страницу при фокусе
+    line-height: 1.45;
     outline: none;
     resize: none;
+
+    &::placeholder {
+      color: var(--ink-3);
+    }
+  }
+}
+
+.toolButton {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  color: var(--ink-2);
+  background: none;
+  transition: background 200ms, color 200ms;
+
+  &:hover:not(:disabled) {
+    color: var(--ink);
+    background: var(--surface-3);
   }
 
-  @include dark {
-    border-color: #2f4741;
-    color: #e6f1ed;
-    background: #182623;
+  &:disabled {
+    opacity: 0.4;
+  }
+
+  &[data-open='true'] {
+    color: var(--brand);
+    background: var(--surface-3);
+  }
+
+  &[data-active='true'] {
+    color: #fff;
+    background: var(--danger);
+    animation: breathe 1s ease-in-out infinite;
   }
 }
 
 .send {
-  width: 40px;
-  height: 40px;
   display: grid;
   flex: 0 0 auto;
   place-items: center;
+  width: 38px;
+  height: 38px;
   border: 0;
-  border-radius: 14px;
-  color: #fff;
-  background: $gradient;
-  cursor: pointer;
-  transition: transform 0.15s, opacity 0.15s;
+  border-radius: 50%;
+  color: var(--accent-ink);
+  background: var(--accent);
+  transition: transform 250ms var(--ease-spring), opacity 200ms;
 
   &:hover:not(:disabled) {
-    transform: scale(1.06);
+    transform: scale(1.08) rotate(-8deg);
   }
 
   &:disabled {
-    cursor: default;
-    opacity: 0.35;
+    color: var(--ink-3);
+    background: var(--surface-3);
   }
 }
 
 .stop {
-  background: #c2554c;
+  color: var(--pill-ink);
+  background: var(--pill);
 }
 
 .disclaimer {
-  margin: 6px 0 10px;
-  color: #8a9c96;
-  font-size: 11px;
+  padding: 8px 16px 12px;
+  color: var(--ink-3);
+  font-size: 12px;
   text-align: center;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .fab,
-  .fabPulse,
+.desktopOnly {
+  @media (max-width: 640px) {
+    display: none;
+  }
+}
+
+/* ---------- Телефон ---------- */
+
+@media (max-width: 860px) {
+  .launcher {
+    right: max(14px, env(safe-area-inset-right));
+    bottom: calc(var(--dock-h) + 18px + env(safe-area-inset-bottom));
+    width: 58px;
+    height: 58px;
+    transition: transform 400ms var(--ease-out), opacity 300ms ease;
+  }
+
+  // Пока листают вниз — кнопка чата прячется вместе с нижним меню и не закрывает карточки.
+  :global(:root[data-dock='hidden']) .launcher {
+    opacity: 0;
+    transform: translateY(calc(100% + 120px));
+    pointer-events: none;
+  }
+
+  // Пока чат открыт, страница под ним не прокручивается.
+  :global(:root[data-chat-open='true']) :global(body) {
+    overflow: hidden;
+  }
+
+  .launcher:active {
+    transform: scale(0.92);
+  }
+}
+
+@media (max-width: 640px) {
   .panel,
-  .row,
-  .welcome,
-  .typing i {
-    animation: none;
+  .panel[data-expanded='true'] {
+    top: var(--chat-top, 0px);
+    right: 0;
+    bottom: auto;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    height: var(--chat-vh, 100dvh);
+    border: 0;
+    border-radius: 0;
+    transform-origin: bottom center;
+    animation-name: panel-up;
+  }
+
+  .header {
+    padding-top: calc(12px + env(safe-area-inset-top));
+    padding-right: max(10px, env(safe-area-inset-right));
+    padding-left: max(14px, env(safe-area-inset-left));
+  }
+
+  .iconButton {
+    width: 42px;
+    height: 42px;
+  }
+
+  .messages {
+    padding: 16px 12px 10px;
+  }
+
+  .bubbleUser {
+    max-width: 86%;
+  }
+
+  .botBody {
+    max-width: calc(100% - 36px);
+  }
+
+  // Кнопки под ответом на телефоне видны всегда (наведения мышью нет).
+  .actions {
+    opacity: 1;
+
+    button {
+      width: 36px;
+      height: 36px;
+    }
+  }
+
+  .composerWrap {
+    padding: 8px max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left));
+  }
+
+  .toolButton,
+  .send {
+    width: 42px;
+    height: 42px;
+  }
+
+  .scrim {
+    display: none;
+  }
+
+  .disclaimer {
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+
+  .suggestions button {
+    padding: 11px;
+    font-size: 13px;
+  }
+
+  .welcome h3 {
+    font-size: 22px;
+    font-family: var(--font-display);
+  }
+}
+
+@media (max-width: 340px) {
+  .suggestions {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Карточка поездки в ответе ---------- */
+
+.tripSlot {
+  margin: 8px 0;
+}
+
+.tripCard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  padding: 8px 12px 8px 8px;
+  color: var(--ink);
+  background: var(--surface);
+  text-align: left;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  animation: msg-in 400ms var(--ease-out) both;
+  transition: border-color 200ms, transform 250ms var(--ease-spring), box-shadow 200ms;
+
+  &:hover {
+    border-color: var(--brand-bright);
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
+
+    .tripOpen {
+      color: var(--brand);
+    }
+  }
+}
+
+.tripPhoto {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 52px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 12px;
+  color: var(--ink-3);
+  background: var(--surface-3);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.tripInfo {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+
+  strong {
+    overflow: hidden;
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  small {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    overflow: hidden;
+    color: var(--ink-3);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    svg:not(:first-child) {
+      margin-left: 6px;
+    }
+  }
+}
+
+.tripSide {
+  display: grid;
+  flex: none;
+  justify-items: end;
+  gap: 4px;
+
+  b {
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}
+
+.tripOpen {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 700;
+  transition: color 200ms;
+}
+
+/* ---------- Подсказки следующего вопроса ---------- */
+
+.followUps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    padding: 6px 12px;
+    color: var(--ink);
+    background: var(--surface);
+    font-size: 13px;
+    font-weight: 500;
+    text-align: left;
+    animation: msg-in 400ms var(--ease-out) both;
+    animation-delay: calc(150ms + var(--i, 0) * 70ms);
+    transition: border-color 200ms, background 200ms, transform 250ms var(--ease-spring);
+
+    svg {
+      flex: none;
+      color: var(--accent);
+    }
+
+    &:hover {
+      border-color: var(--brand-bright);
+      background: var(--brand-soft);
+      transform: translateY(-1px);
+    }
+  }
+}
+
+/* ---------- «Изменить вопрос» ---------- */
+
+.editButton {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border: 0;
+  border-radius: 9px;
+  color: var(--ink-3);
+  background: none;
+  opacity: 0;
+  transition: opacity 200ms, background 200ms, color 200ms;
+
+  .rowUser:hover &,
+  &:focus-visible {
+    opacity: 1;
+  }
+
+  &:hover {
+    color: var(--ink);
+    background: var(--surface-3);
+  }
+
+  // На телефоне наведения нет — кнопка видна всегда.
+  @media (hover: none) {
+    opacity: 0.7;
   }
 }

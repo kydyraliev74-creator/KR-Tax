@@ -1,3 +1,4 @@
+import { t } from './shared/i18n/i18n.js'
 // Фото хранятся прямо в документах Firestore как сжатые data-URL (бесплатный тариф Spark:
 // Firebase Storage на нём недоступен). Документ Firestore не может быть больше 1 МБ,
 // поэтому размеры подобраны так, чтобы объявление с 5 фото и фото водителя поместилось.
@@ -64,33 +65,33 @@ export function isPhoneEmail(email) {
 
 export function getLoginErrorMessage(error) {
   if (['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found', 'auth/invalid-email', 'auth/invalid-login-credentials'].includes(error?.code)) {
-    return 'Неверный номер или пароль. Если вы регистрировались без пароля, войдите по SMS-коду.'
+    return t('Неверный email, номер или пароль.')
   }
   if (error?.code === 'auth/operation-not-allowed') {
-    return 'Вход по паролю не включён в Firebase Console (Authentication → Sign-in method → Email/Password).'
+    return t('Вход по паролю не включён в Firebase Console (Authentication → Sign-in method → Email/Password).')
   }
   return getErrorMessage(error)
 }
 
 export function getErrorMessage(error) {
-  if (error?.code === 'auth/user-disabled') return 'Аккаунт отключён администратором.'
-  if (error?.code === 'auth/email-already-in-use') return 'Этот номер уже зарегистрирован. Войдите по номеру и паролю.'
-  if (error?.code === 'auth/weak-password') return 'Пароль слишком простой: нужно не меньше 6 символов.'
-  if (error?.code === 'auth/invalid-phone-number') return 'Проверьте номер телефона.'
-  if (error?.code === 'auth/too-many-requests') return 'Слишком много попыток. Попробуйте позже.'
-  if (error?.code === 'auth/invalid-verification-code') return 'Неверный код подтверждения.'
-  if (error?.code === 'auth/code-expired') return 'Срок действия кода истёк. Запросите новый код.'
-  if (error?.code === 'auth/popup-closed-by-user' || error?.code === 'auth/cancelled-popup-request') return 'Окно входа через Google было закрыто.'
-  if (error?.code === 'auth/popup-blocked') return 'Браузер заблокировал окно Google. Разрешите всплывающие окна и попробуйте снова.'
-  if (error?.code === 'auth/operation-not-allowed') return 'Этот способ входа не включён в Firebase Console (Authentication → Sign-in method).'
-  if (error?.code === 'auth/account-exists-with-different-credential') return 'Аккаунт с этим email уже существует с другим способом входа.'
+  if (error?.code === 'auth/user-disabled') return t('Аккаунт отключён администратором.')
+  if (error?.code === 'auth/email-already-in-use') return t('Этот номер уже зарегистрирован. Войдите по номеру и паролю.')
+  if (error?.code === 'auth/weak-password') return t('Пароль слишком простой: нужно не меньше 6 символов.')
+  if (error?.code === 'auth/invalid-phone-number') return t('Проверьте номер телефона.')
+  if (error?.code === 'auth/too-many-requests') return t('Слишком много попыток. Попробуйте позже.')
+  if (error?.code === 'auth/invalid-verification-code') return t('Неверный код подтверждения.')
+  if (error?.code === 'auth/code-expired') return t('Срок действия кода истёк. Запросите новый код.')
+  if (error?.code === 'auth/popup-closed-by-user' || error?.code === 'auth/cancelled-popup-request') return t('Окно входа через Google было закрыто.')
+  if (error?.code === 'auth/popup-blocked') return t('Браузер заблокировал окно Google. Разрешите всплывающие окна и попробуйте снова.')
+  if (error?.code === 'auth/operation-not-allowed') return t('Этот способ входа не включён в Firebase Console (Authentication → Sign-in method).')
+  if (error?.code === 'auth/account-exists-with-different-credential') return t('Аккаунт с этим email уже существует с другим способом входа.')
   if (error?.code === 'permission-denied' || error?.code === 'storage/unauthorized') {
-    return 'Firebase отклонил операцию. Проверьте правила Firestore и Storage из файлов проекта.'
+    return t('Firebase отклонил операцию. Проверьте правила Firestore и Storage из файлов проекта.')
   }
   if (/exceeds the maximum allowed size|maximum.*size/i.test(error?.message || '')) {
-    return 'Слишком много данных в одной записи (фото). Удалите одно-два фото и попробуйте снова.'
+    return t('Слишком много данных в одной записи (фото). Удалите одно-два фото и попробуйте снова.')
   }
-  return error instanceof Error ? error.message : 'Не удалось выполнить операцию.'
+  return error instanceof Error ? error.message : t('Не удалось выполнить операцию.')
 }
 
 export const compressCarPhoto = (file) => compressPhoto(file, 'car')
@@ -101,20 +102,20 @@ async function compressPhoto(file, kind) {
   const { maxLength, dimensions } = PHOTO_PRESETS[kind]
   const allowedTypes = ['image/jpeg', 'image/png', 'image/webp']
   if (!allowedTypes.includes(file.type)) {
-    throw new Error('Выберите фото в формате JPG, PNG или WebP.')
+    throw new Error(t('Выберите фото в формате JPG, PNG или WebP.'))
   }
   if (file.size > MAX_CAR_PHOTO_FILE_SIZE) {
-    throw new Error('Размер фотографии не должен превышать 10 МБ.')
+    throw new Error(t('Размер фотографии не должен превышать 10 МБ.'))
   }
   if (typeof createImageBitmap !== 'function') {
-    throw new Error('Этот браузер не поддерживает обработку фотографий.')
+    throw new Error(t('Этот браузер не поддерживает обработку фотографий.'))
   }
 
   const bitmap = await createImageBitmap(file)
   try {
     const canvas = document.createElement('canvas')
     const context = canvas.getContext('2d')
-    if (!context) throw new Error('Браузер не смог обработать фотографию.')
+    if (!context) throw new Error(t('Браузер не смог обработать фотографию.'))
 
     for (const maxDimension of dimensions) {
       const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height))
@@ -128,7 +129,7 @@ async function compressPhoto(file, kind) {
       }
     }
 
-    throw new Error('Фото слишком большое. Выберите более компактный файл.')
+    throw new Error(t('Фото слишком большое. Выберите более компактный файл.'))
   } finally {
     bitmap.close()
   }

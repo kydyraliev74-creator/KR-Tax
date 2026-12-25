@@ -1,0 +1,548 @@
+// Шапка: стеклянная полоса сверху. На телефоне меню разделов уезжает в нижнюю панель.
+// Важно: backdrop-filter стоит на ::before, а не на самой шапке — иначе нижняя
+// панель (position: fixed внутри шапки) прилипла бы к шапке, а не к экрану.
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: calc(var(--header-h) + env(safe-area-inset-top));
+  padding-top: env(safe-area-inset-top);
+  transition: box-shadow 300ms ease;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-bottom: 1px solid transparent;
+    background: transparent;
+    transition: background 300ms ease, border-color 300ms ease;
+    pointer-events: none;
+  }
+
+  &[data-scrolled='true']::before {
+    border-color: var(--line);
+    background: var(--glass-strong);
+    backdrop-filter: saturate(1.6) blur(18px);
+    -webkit-backdrop-filter: saturate(1.6) blur(18px);
+  }
+}
+
+.inner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  width: min(1240px, 100%);
+  height: 100%;
+  margin: 0 auto;
+  padding: 0 max(24px, env(safe-area-inset-right)) 0 max(24px, env(safe-area-inset-left));
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  padding: 4px 6px 4px 0;
+  color: var(--ink);
+  background: none;
+  text-align: left;
+
+  &:hover .brandMark {
+    transform: rotate(-8deg) scale(1.06);
+  }
+}
+
+.brandMark {
+  width: 40px;
+  height: 40px;
+  filter: drop-shadow(0 6px 10px rgba(14, 26, 23, 0.18));
+  transition: transform 400ms var(--ease-spring);
+}
+
+.brandText {
+  display: grid;
+  line-height: 1.1;
+
+  strong {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+
+  small {
+    color: var(--ink-3);
+    font-size: 12px;
+    font-weight: 500;
+  }
+}
+
+/* ---------- Меню разделов ---------- */
+
+.nav {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  margin: 0 auto;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px;
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--shadow-sm);
+}
+
+.navPill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 999px;
+  background: var(--pill);
+  box-shadow: 0 6px 16px -6px rgba(14, 26, 23, 0.45);
+  transition: transform 450ms var(--ease-spring), width 450ms var(--ease-spring);
+  pointer-events: none;
+}
+
+.navItem {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  border-radius: 999px;
+  padding: 9px 16px;
+  color: var(--ink-2);
+  background: none;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: color 250ms ease;
+
+  &:hover {
+    color: var(--ink);
+  }
+
+  &[aria-current='page'] {
+    color: var(--pill-ink);
+  }
+}
+
+/* ---------- Кнопки справа ---------- */
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.routeButton {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 220px;
+  height: 42px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 0 16px 0 13px;
+  color: var(--ink);
+  background: var(--surface);
+  font-size: 15px;
+  font-weight: 600;
+  transition: border-color 200ms, background 200ms, transform 200ms var(--ease-spring);
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &:hover {
+    border-color: var(--brand-bright);
+    transform: translateY(-1px);
+  }
+
+  &[data-active='true'] {
+    border-color: transparent;
+    color: var(--accent-ink);
+    background: var(--accent);
+    box-shadow: var(--shadow-glow);
+  }
+}
+
+.iconButton {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  padding: 0;
+  color: var(--ink);
+  background: var(--surface);
+  transition: transform 200ms var(--ease-spring), border-color 200ms;
+
+  &:hover {
+    border-color: var(--brand-bright);
+    transform: rotate(-12deg);
+  }
+}
+
+.themeIcon {
+  position: relative;
+  display: grid;
+  width: 20px;
+  height: 20px;
+
+  svg {
+    grid-area: 1 / 1;
+    margin: auto;
+    transition: transform 500ms var(--ease-spring), opacity 300ms ease;
+  }
+
+  svg:last-child {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.4);
+  }
+
+  &[data-dark='true'] {
+    svg:first-child {
+      opacity: 0;
+      transform: rotate(90deg) scale(0.4);
+    }
+
+    svg:last-child {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+.loginButton {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 42px;
+  border: 0;
+  border-radius: 999px;
+  padding: 0 18px 0 14px;
+  color: var(--pill-ink);
+  background: var(--pill);
+  font-size: 15px;
+  font-weight: 700;
+  transition: transform 200ms var(--ease-spring);
+
+  &:hover {
+    transform: translateY(-1px);
+  }
+}
+
+/* ---------- Меню аккаунта ---------- */
+
+.account {
+  position: relative;
+}
+
+.avatarButton {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  overflow: hidden;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  padding: 0;
+  color: var(--brand-ink);
+  background: linear-gradient(135deg, var(--brand), var(--brand-bright));
+  box-shadow: 0 0 0 1.5px var(--brand-bright);
+  font-size: 16px;
+  font-weight: 700;
+  transition: transform 200ms var(--ease-spring);
+
+  &:hover {
+    transform: scale(1.06);
+  }
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.accountMenu {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 50;
+  display: grid;
+  min-width: 240px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 6px;
+  background: var(--glass-strong);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: var(--shadow-lg);
+  transform-origin: top right;
+  animation: menu-in 260ms var(--ease-spring);
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 0;
+    border-radius: 10px;
+    padding: 10px 12px;
+    color: var(--ink);
+    background: none;
+    font-size: 15px;
+    font-weight: 500;
+    text-align: left;
+
+    svg {
+      color: var(--ink-3);
+    }
+
+    &:hover {
+      background: var(--surface-3);
+    }
+  }
+}
+
+.accountHead {
+  display: grid;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+  padding: 8px 12px 12px;
+
+  strong {
+    font-size: 15px;
+  }
+
+  small {
+    color: var(--ink-3);
+    font-size: 13px;
+  }
+}
+
+.menuDanger {
+  color: var(--danger) !important;
+
+  svg {
+    color: var(--danger) !important;
+  }
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+}
+
+/* ---------- Планшет и телефон ---------- */
+
+// Эффекты наведения — только там, где есть мышь (на телефоне они «залипают» после касания).
+@media (hover: none) {
+  .brand:hover .brandMark,
+  .routeButton:hover,
+  .iconButton:hover,
+  .loginButton:hover,
+  .avatarButton:hover {
+    transform: none;
+  }
+}
+
+.routeButton,
+.iconButton,
+.loginButton,
+.avatarButton,
+.navItem {
+  -webkit-tap-highlight-color: transparent;
+
+  &:active {
+    transform: scale(0.94);
+  }
+}
+
+@media (max-width: 1080px) {
+  .brandText small {
+    display: none;
+  }
+
+  .navItem {
+    padding: 9px 13px;
+  }
+}
+
+@media (max-width: 860px) {
+  .inner {
+    gap: 8px;
+    padding: 0 max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+  }
+
+  .brandMark {
+    width: 36px;
+    height: 36px;
+  }
+
+  .actions {
+    gap: 6px;
+    margin-left: auto;
+  }
+
+  .routeButton,
+  .iconButton,
+  .loginButton,
+  .avatarButton {
+    height: 40px;
+  }
+
+  .iconButton,
+  .avatarButton {
+    width: 40px;
+  }
+
+  .routeButton {
+    max-width: 170px;
+    padding: 0 13px 0 11px;
+    font-size: 14px;
+  }
+
+  // Нижняя панель-«док» с иконками разделов. Прячется при прокрутке вниз.
+  .nav {
+    position: fixed;
+    right: max(10px, env(safe-area-inset-right));
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    left: max(10px, env(safe-area-inset-left));
+    z-index: 45;
+    justify-content: space-around;
+    margin: 0;
+    border-radius: 24px;
+    padding: 5px;
+    background: var(--glass-strong);
+    backdrop-filter: saturate(1.6) blur(20px);
+    -webkit-backdrop-filter: saturate(1.6) blur(20px);
+    box-shadow: var(--shadow-lg);
+    transition: transform 400ms var(--ease-out), opacity 300ms ease;
+  }
+
+  .header[data-dock-hidden='true'] .nav {
+    opacity: 0;
+    transform: translateY(calc(100% + 24px));
+    pointer-events: none;
+  }
+
+  // Пока открыта клавиатура (фокус в поле ввода) — док не мешает.
+  :global(html:has(input:focus, textarea:focus, select:focus)) .nav {
+    opacity: 0;
+    transform: translateY(calc(100% + 24px));
+    pointer-events: none;
+  }
+
+  .navPill {
+    border-radius: 19px;
+  }
+
+  .navItem {
+    flex: 1;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+    min-height: 54px;
+    justify-content: center;
+    border-radius: 19px;
+    padding: 6px 4px;
+    font-size: 11px;
+    font-weight: 600;
+
+    span {
+      overflow: hidden;
+      max-width: 100%;
+      text-overflow: ellipsis;
+    }
+
+    svg {
+      width: 21px;
+      height: 21px;
+    }
+  }
+
+  .accountMenu {
+    position: fixed;
+    top: calc(var(--header-h) + env(safe-area-inset-top) + 4px);
+    right: max(10px, env(safe-area-inset-right));
+    min-width: min(280px, calc(100vw - 20px));
+
+    button {
+      min-height: 48px;
+      font-size: 16px;
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  .brandText {
+    display: none;
+  }
+
+  // «Войти» — только иконка, чтобы всё поместилось в одну строку.
+  .loginButton {
+    width: 40px;
+    justify-content: center;
+    padding: 0;
+
+    span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+    }
+  }
+
+  .routeButton span {
+    max-width: 104px;
+  }
+}
+
+@media (max-width: 340px) {
+  .routeButton {
+    width: 40px;
+    justify-content: center;
+    padding: 0;
+
+    span {
+      display: none;
+    }
+  }
+}
+
+// Телефон, повёрнутый горизонтально: экран низкий — делаем всё компактнее.
+@media (max-width: 960px) and (max-height: 500px) and (orientation: landscape) {
+  .nav {
+    right: auto;
+    left: 50%;
+    width: min(520px, calc(100% - 20px));
+    transform: translateX(-50%);
+  }
+
+  .header[data-dock-hidden='true'] .nav {
+    transform: translate(-50%, calc(100% + 24px));
+  }
+
+  .navItem {
+    flex-direction: row;
+    gap: 6px;
+    min-height: 40px;
+    font-size: 13px;
+
+    svg {
+      width: 18px;
+      height: 18px;
+    }
+  }
+}

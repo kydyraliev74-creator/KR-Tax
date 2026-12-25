@@ -57,16 +57,12 @@ if (user) {
 
 // Профиль в Firestore с ролью admin и 7-значным ID (как при обычной регистрации).
 const userRef = db.doc(`users/${user.uid}`)
-const counterRef = db.doc('counters/users')
 const userNumber = await db.runTransaction(async (transaction) => {
   const profile = await transaction.get(userRef)
   if (profile.exists) {
-    transaction.update(userRef, { role: 'admin' })
-    return profile.data().userNumber
+    transaction.update(userRef, { role: 'admin', userNumber: 1 })
+    return 1
   }
-  const counter = await transaction.get(counterRef)
-  const next = (counter.exists ? Number(counter.data().last) || 1 : 1) + 1
-  transaction.set(counterRef, { last: next })
   transaction.set(userRef, {
     uid: user.uid,
     name: user.displayName || 'Администратор',
@@ -75,12 +71,12 @@ const userNumber = await db.runTransaction(async (transaction) => {
     authProvider: 'phone',
     role: 'admin',
     photo: '',
-    userNumber: next,
+    userNumber: 1,
     registeredAt: new Date().toISOString(),
     createdBy: 'set-admin-password script',
     createdAt: FieldValue.serverTimestamp(),
   })
-  return next
+  return 1
 })
 
 console.log(`Готово: ${phone} — администратор, ID ${String(userNumber ?? '').padStart(7, '0')}.`)

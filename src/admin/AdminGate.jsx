@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
-import { EmailAuthProvider, reauthenticateWithCredential, signInWithEmailAndPassword, signOut } from 'firebase/auth'
+import { EmailAuthProvider, GoogleAuthProvider, reauthenticateWithCredential, signInWithEmailAndPassword, signInWithPopup, signOut } from 'firebase/auth'
 import { doc, getDoc } from 'firebase/firestore'
 import { auth, db } from '../firebase.jsx'
+import GoogleButton from '../widgets/Auth/GoogleButton.jsx'
 import PasswordField from '../widgets/Auth/PasswordField.jsx'
-import PhoneInput from '../widgets/Auth/PhoneInput.jsx'
-import { formatPhone, getLoginErrorMessage, phoneToEmail } from '../utils.js'
-import { isAdminAccount } from './adminAccess.js'
-import styles from './AdminGate.module.scss'
+import FormPage from '../shared/ui/FormPage.jsx'
+import { resolveLoginEmail } from '../shared/phoneLogin.js'
+import { getLoginErrorMessage } from '../utils.js'
+import { ensureAdminProfile, ensureAdminProfileFromMarker, isAdminAccount } from './adminAccess.js'
 
 // Вход в админ-панель по адресу /admin: всегда спрашивает пароль администратора.
 // Если админ уже вошёл на сайте — подтверждает пароль текущего аккаунта (повторная проверка),
@@ -32,23 +33,14 @@ function AdminGate({ firebaseUser, isAdmin, notice, onUnlock, onExit }) {
     try {
       if (confirmCurrent) {
         await reauthenticateWithCredential(firebaseUser, EmailAuthProvider.credential(passwordEmail, password))
-        onUnlock(firebaseUser.uid)
+        const profile = await ensureAdminProfile(firebaseUser)
+        onUnlock(firebaseUser.uid, profile)
         return
       }
 
-      const phone = formatPhone(String(form.get('phone') || '').trim())
-      if (!/^\+996\d{9}$/.test(phone)) {
-        setError('Введите номер в формате +996 XXX XXX XXX.')
-        return
-      }
-      const { user } = await signInWithEmailAndPassword(auth, phoneToEmail(phone), password)
-      const profile = await getDoc(doc(db, 'users', user.uid))
-      if (profile.data()?.role !== 'admin' && !isAdminAccount(user)) {
-        await signOut(auth)
-        setError('Этот аккаунт не является администратором.')
-        return
-      }
-      onUnlock(user.uid)
+      const loginEmail = await resolveLoginEmail(form.get('login'))
+      const { user } = await signInWithEmailAndPassword(auth, loginEmail, password)
+      await unlockAsAdmin(user)
     } catch (loginError) {
       setError(getLoginErrorMessage(loginError))
     } finally {
@@ -56,34 +48,64 @@ function AdminGate({ firebaseUser, isAdmin, notice, onUnlock, onExit }) {
     }
   }
 
+  // Вход через Gmail: Google сам проверяет пароль, поэтому отдельный пароль администратора не нужен.
+  async function handleGoogle() {
+    setError('')
+    setBusy(true)
+    try {
+      const provider = new GoogleAuthProvider()
+      provider.setCustomParameters({ prompt: 'select_account' })
+      const { user } = await signInWithPopup(auth, provider)
+      await unlockAsAdmin(user)
+    } catch (googleError) {
+      setError(getLoginErrorMessage(googleError))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  // Проверяет, что вошедший аккаунт — администратор, и открывает панель.
+  async function unlockAsAdmin(user) {
+    const profile = await getDoc(doc(db, 'users', user.uid))
+    let isMarkerAdmin = false
+    let unlockedProfile = profile.exists() ? { ...profile.data(), id: user.uid } : null
+    if (isAdminAccount(user) || profile.data()?.role === 'admin') {
+      unlockedProfile = await ensureAdminProfile(user)
+    } else {
+      const marker = await getDoc(doc(db, 'admin', user.uid))
+      isMarkerAdmin = marker.exists() && marker.data()?.role === 'admin'
+      if (isMarkerAdmin) unlockedProfile = await ensureAdminProfileFromMarker(user)
+    }
+    if (profile.data()?.role !== 'admin' && !isAdminAccount(user) && !isMarkerAdmin) {
+      await signOut(auth)
+      setError('Этот аккаунт не является администратором.')
+      return
+    }
+    onUnlock(user.uid, unlockedProfile)
+  }
+
   return (
-    <main className="main-content">
-      <section className={`profile-page ${styles.gate}`}>
-        <p className="eyebrow">KR Taxi · служебный раздел</p>
-        <h1>Вход в админ-панель</h1>
-        <form className={`profile-form ${styles.form}`} onSubmit={handleSubmit}>
-          {notice && <p className="account-notice auth-notice-highlight">{notice}</p>}
-          {confirmCurrent ? (
-            <p className="account-notice">Подтвердите пароль администратора, чтобы открыть панель.</p>
-          ) : (
-            <>
-              {adminWithoutPassword && (
-                <p className="account-notice">
-                  У аккаунта, в который вы вошли (через Gmail), нет пароля. Войдите номером телефона и паролем администратора.
-                </p>
-              )}
-              <label>Номер телефона администратора
-                <PhoneInput name="phone" autoComplete="username" />
-              </label>
-            </>
+    <FormPage eyebrow="KR Taxi · служебный раздел" title="Вход в админ-панель" onSubmit={handleSubmit} onBack={onExit}>
+      {notice && <p className="account-notice auth-notice-highlight">{notice}</p>}
+      {confirmCurrent ? (
+        <p className="account-notice">Подтвердите пароль администратора, чтобы открыть панель.</p>
+      ) : (
+        <>
+          {adminWithoutPassword && (
+            <p className="account-notice">
+              Вы вошли через Gmail. Нажмите «Войти через Gmail» ниже, чтобы подтвердить вход, или войдите номером телефона с паролем.
+            </p>
           )}
-          <PasswordField name="password" label="Пароль" autoComplete="current-password" />
-          {error && <p className="form-error" role="alert">{error}</p>}
-          <button type="submit" className="submit-button" disabled={busy}>{busy ? 'Проверяем…' : 'Открыть админ-панель'}</button>
-          <button type="button" className={styles.back} onClick={onExit}>← Вернуться на сайт</button>
-        </form>
-      </section>
-    </main>
+          <label>Email или номер телефона администратора
+            <input name="login" type="text" autoComplete="username" required placeholder="admin@example.com или +996 555 123 456" />
+          </label>
+        </>
+      )}
+      <PasswordField name="password" label="Пароль" autoComplete="current-password" />
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <button type="submit" className="submit-button" disabled={busy}>{busy ? 'Проверяем…' : 'Открыть админ-панель'}</button>
+      <GoogleButton onClick={handleGoogle} disabled={busy} />
+    </FormPage>
   )
 }
 

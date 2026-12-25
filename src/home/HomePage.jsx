@@ -78,6 +78,7 @@ function HomePage({
         {isMyAds && <SearchBox compact search={search} onSearchChange={onSearchChange} />}
         <AdList
           ads={visibleAds}
+          still={Boolean(search.trim())}
           today={today}
           ratings={ratings}
           editableUid={isMyAds ? uid : null}

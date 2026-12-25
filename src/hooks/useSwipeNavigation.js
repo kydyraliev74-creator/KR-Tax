@@ -7,6 +7,8 @@ const FOLLOW_RATIO = 0.35 // насколько контент «тянется�
 // Не перехватываем свайп у полей ввода и у блоков с собственной горизонтальной прокруткой.
 function shouldIgnore(target, root) {
   if (target.closest('input, textarea, select, [data-no-swipe]')) return true
+  // Пока открыта клавиатура (фокус в поле), страница не должна ездить вбок за пальцем.
+  if (document.activeElement?.matches('input, textarea, select')) return true
   for (let node = target; node && node !== root; node = node.parentElement) {
     const { overflowX } = getComputedStyle(node)
     if ((overflowX === 'auto' || overflowX === 'scroll') && node.scrollWidth > node.clientWidth + 2) return true

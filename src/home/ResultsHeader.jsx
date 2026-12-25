@@ -8,7 +8,7 @@ function ResultsHeader({ title, subtitle, count, destinationLabel, onClearDestin
     <section className="results-header">
       <div>
         <h2>{title}</h2>
-        <p>{subtitle || `${count} ${plural(count, 'поездка', 'поездки', 'поездок')}`}</p>
+        <p aria-live="polite">{subtitle || `${count} ${plural(count, 'поездка', 'поездки', 'поездок')}`}</p>
       </div>
       <div className="results-filters">
         {destinationLabel && (
